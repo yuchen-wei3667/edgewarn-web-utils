@@ -121,6 +121,7 @@ export type {
 export {
     OBS_SOURCES,
     PRODUCT_SOURCES,
+    CLIMATE_SOURCES,
     dayToMs,
     archiveCovers,
     isCorsReadable,
@@ -177,3 +178,21 @@ export type {
     IemTextProduct,
     IemTextQuery,
 } from './clients/iem-products.ts';
+export {
+    NORMALS_BUCKET_URL,
+    normalsUrl,
+    parseNormalsCsv,
+    normalsRow,
+    normalValue,
+    normalsDayKey,
+    fetchNormals,
+} from './clients/normals.ts';
+export type {
+    NormalsKind,
+    NormalsPeriod,
+    NormalsConfig,
+    NormalsValue,
+    NormalsRow,
+    StationNormals,
+    NormalsKey,
+} from './clients/normals.ts';
