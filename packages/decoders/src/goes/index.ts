@@ -48,3 +48,20 @@ export {
 export type { GoesRgbProductId, GoesComposite } from './composites.ts';
 export { pyramidFromWire, scanToLonLat, lonLatToScan, pixelToLonLat, lonLatToPixel, zenithDeg } from './projection.ts';
 export type { GoesGridSpec, PyramidGrid, LonLat } from './projection.ts';
+export {
+    GMGSI_COLS,
+    GMGSI_ROWS,
+    GMGSI_STEP_DEG,
+    GMGSI_WEST_LON,
+    GMGSI_EQUATOR_ROW,
+    GMGSI_FILL,
+    GMGSI_MAX_LAT,
+    GMGSI_MIN_LAT,
+    gmgsiLonOfCol,
+    gmgsiColOfLon,
+    gmgsiLatOfRow,
+    gmgsiRowOfLat,
+    gmgsiValueAt,
+    readGmgsi,
+} from './gmgsi.ts';
+export type { GmgsiImage } from './gmgsi.ts';

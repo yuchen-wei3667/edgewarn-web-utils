@@ -55,3 +55,17 @@ export { GOES_SATELLITES, goesSatellitesOn, goesSatelliteFor } from './registry.
 export type { GoesSatelliteEntry } from './registry.ts';
 export { goesArchiveOptions, goesArchiveUrl, listGoesArchive, goesArchiveTimeListing } from './archive.ts';
 export type { GoesArchiveFrame } from './archive.ts';
+export {
+    GMGSI_BUCKET_URL,
+    GMGSI_ARCHIVE_START,
+    GMGSI_CHANNELS,
+    GMGSI_SOURCE,
+    getGmgsiChannel,
+    parseGmgsiKey,
+    gmgsiDayPrefix,
+    gmgsiUrl,
+    gmgsiFramesFromKeys,
+    listGmgsiDay,
+    gmgsiTimeListing,
+} from './gmgsi.ts';
+export type { GmgsiChannel, GmgsiChannelId, GmgsiFrame, GmgsiListingOptions } from './gmgsi.ts';
