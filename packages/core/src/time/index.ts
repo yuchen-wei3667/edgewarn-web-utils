@@ -18,3 +18,5 @@ export {
     staticTimeListing,
 } from './listing.ts';
 export type { TimeFrame, TimeRange, TimeListOptions, TimeListing, DailyListingSpec } from './listing.ts';
+export { snapToFrame, snapAll, formatSnapOffset } from './snap.ts';
+export type { SnapMode, SnapOptions, FrameSnap } from './snap.ts';
