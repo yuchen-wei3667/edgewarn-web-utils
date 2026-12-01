@@ -7,7 +7,9 @@ const ATTRIBUTION = 'NOAA NEXRAD via Unidata and the AWS Open Data Registry';
 /**
  * NEXRAD on Unidata's public buckets. Level II volumes go back to 1991 (volumes before the 2008
  * build use message type 1, which the Level II decoder does not read yet); the chunk bucket is a
- * live ring with no history; Level III starts in 2020.
+ * live ring with no history; Level III starts in 2020, but the super-resolution products the feed
+ * reads (`N0B`, `N0G`... and the `N3B` index) start in early 2022, so `listLevel3Day` finds nothing on
+ * older days and those volumes come from Level II.
  */
 export const NEXRAD_SOURCES: readonly DataSourceEntry[] = [
     {
