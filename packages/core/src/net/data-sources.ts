@@ -161,3 +161,26 @@ export const OBS_SOURCES: readonly DataSourceEntry[] = [
         attribution: 'Iowa Environmental Mesonet, Iowa State University',
     },
 ];
+
+/**
+ * Product archives: IEM's warning polygons, SPC discussions and outlooks and NWS text. Products come
+ * when they are issued rather than on a clock, and each product's archive starts in a different year,
+ * so the start is left open. IEM was not checked for CORS.
+ */
+export const PRODUCT_SOURCES: readonly DataSourceEntry[] = [
+    {
+        id: 'iem-products',
+        label: 'IEM product archives',
+        kind: 'products',
+        provider: 'Iowa Environmental Mesonet',
+        origin: 'https://mesonet.agron.iastate.edu',
+        history: true,
+        archiveStart: null,
+        archiveEnd: null,
+        corsVerifiedOn: null,
+        listing: 'query',
+        cadenceMs: MIN,
+        latencyMs: 5 * MIN,
+        attribution: 'Iowa Environmental Mesonet, Iowa State University',
+    },
+];

@@ -120,6 +120,7 @@ export type {
 } from './clients/types.ts';
 export {
     OBS_SOURCES,
+    PRODUCT_SOURCES,
     dayToMs,
     archiveCovers,
     isCorsReadable,
@@ -151,3 +152,28 @@ export {
     fetchIemNetwork,
 } from './clients/iem-asos.ts';
 export type { IemConfig, IemStation } from './clients/iem-asos.ts';
+export {
+    parseIemTime,
+    iemWarningsUrl,
+    parseIemWarnings,
+    fetchIemWarnings,
+    iemMcdsAtUrl,
+    parseIemMcds,
+    fetchIemMcdsAt,
+    iemOutlooksAtUrl,
+    parseIemOutlooks,
+    fetchIemOutlooksAt,
+    iemTextUrl,
+    resolveDayHourMinute,
+    parseIemTextProducts,
+    fetchIemText,
+} from './clients/iem-products.ts';
+export type {
+    StormBasedWarning,
+    IemWarningQuery,
+    SpcMesoscaleDiscussion,
+    SpcOutlookAtPoint,
+    IemOutlookQuery,
+    IemTextProduct,
+    IemTextQuery,
+} from './clients/iem-products.ts';

@@ -1,0 +1,21 @@
+{
+    "outlooks": [
+        {
+            "day": 1,
+            "utc_issue": "2024-04-28T01:00:00Z",
+            "utc_expire": "2024-04-28T12:00:00Z",
+            "utc_product_issue": "2024-04-28T00:55:00Z",
+            "threshold": "MDT",
+            "category": "CATEGORICAL"
+        },
+        {
+            "day": "1",
+            "utc_issue": "2024-04-27 20:00",
+            "utc_expire": "2024-04-28 12:00",
+            "utc_product_issue": "2024-04-27 19:58",
+            "threshold": "ENH",
+            "category": "categorical"
+        },
+        { "day": 1, "threshold": null }
+    ]
+}

@@ -1,0 +1,106 @@
+{
+    "type": "FeatureCollection",
+    "generated_at": "2024-04-28T03:00:00Z",
+    "valid_at": "2024-04-28T02:30:00Z",
+    "count": 3,
+    "features": [
+        {
+            "type": "Feature",
+            "id": "OUN.TO.W.0042.2024-04-28T02:20:00Z",
+            "properties": {
+                "status": "NEW",
+                "phenomena": "TO",
+                "significance": "W",
+                "ps": "Tornado Warning",
+                "wfo": "OUN",
+                "eventid": 42,
+                "polygon_begin": "2024-04-28T02:20:00Z",
+                "polygon_end": "2024-04-28T03:00:00Z",
+                "expire": "2024-04-28T03:00:00Z",
+                "hvtec_nwsli": null,
+                "year": 2024,
+                "product_id": "202404280220-KOUN-WFUS54-TOROUN",
+                "issue": "2024-04-28T02:20:00Z",
+                "expire_utc": "2024-04-28 03:00",
+                "href": "/vtec/f/2024-O-NEW-KOUN-TO-W-0042",
+                "link": "https://mesonet.agron.iastate.edu/vtec/f/2024-O-NEW-KOUN-TO-W-0042",
+                "windtag": null,
+                "hailtag": 1.5,
+                "tornadotag": "RADAR INDICATED",
+                "damagetag": null,
+                "waterspouttag": null,
+                "is_emergency": false,
+                "is_pds": false,
+                "windthreat": null,
+                "hailthreat": "RADAR INDICATED",
+                "product_signature": "ABC",
+                "floodtag_damage": null,
+                "squalltag": null,
+                "max_windtag": null,
+                "max_hailtag": 1.5,
+                "max_is_pds": false,
+                "max_is_emergency": false,
+                "max_floodtag_damage": null
+            },
+            "geometry": {
+                "type": "MultiPolygon",
+                "coordinates": [
+                    [
+                        [
+                            [-97.7, 35.3],
+                            [-97.4, 35.3],
+                            [-97.4, 35.55],
+                            [-97.7, 35.55],
+                            [-97.7, 35.3]
+                        ]
+                    ]
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "OUN.SV.W.0130.2024-04-28T02:05:00Z",
+            "properties": {
+                "status": "CON",
+                "phenomena": "SV",
+                "significance": "W",
+                "ps": "Severe Thunderstorm Warning",
+                "wfo": "OUN",
+                "eventid": "130",
+                "polygon_begin": "2024-04-28T02:05:00Z",
+                "polygon_end": "2024-04-28T02:45:00Z",
+                "expire": "2024-04-28T02:45:00Z",
+                "year": 2024,
+                "product_id": "202404280205-KOUN-WWUS54-SVSOUN",
+                "issue": "2024-04-28T01:50:00Z",
+                "expire_utc": "2024-04-28 02:45",
+                "href": "/vtec/f/2024-O-NEW-KOUN-SV-W-0130",
+                "windtag": 70,
+                "hailtag": 1.0,
+                "tornadotag": "POSSIBLE",
+                "damagetag": "None",
+                "is_emergency": 0,
+                "is_pds": "1",
+                "windthreat": "RADAR INDICATED",
+                "hailthreat": "RADAR INDICATED"
+            },
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [-98.0, 35.0],
+                        [-97.6, 35.0],
+                        [-97.6, 35.3],
+                        [-98.0, 35.0]
+                    ]
+                ]
+            }
+        },
+        {
+            "type": "Feature",
+            "id": "BAD",
+            "properties": { "wfo": "OUN", "phenomena": "TO" },
+            "geometry": null
+        }
+    ]
+}
