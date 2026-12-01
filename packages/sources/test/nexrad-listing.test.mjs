@@ -10,10 +10,24 @@ const xml = (inner, extra = '') => `<?xml version="1.0"?><ListBucketResult>${inn
 const prefixesXml = (site, ids) => xml(ids.map((i) => `<CommonPrefixes><Prefix>${site}/${i}/</Prefix></CommonPrefixes>`).join(''));
 
 test('archive keys: volumes only, no _MDM, no foreign keys', () => {
-    assert.deepEqual(parseArchiveKey('2026/10/12/KTLX/KTLX20261012_235813_V06'), { site: 'KTLX', timestamp: '20261012-235813' });
+    assert.deepEqual(parseArchiveKey('2026/10/12/KTLX/KTLX20261012_235813_V06'), { site: 'KTLX', timestamp: '20261012-235813', archiveVersion: '06', gzip: false });
     assert.equal(parseArchiveKey('2026/10/12/KTLX/KTLX20261012_235813_V06_MDM'), null);
     assert.equal(parseArchiveKey('2026/10/12/KTLX/KTLX20261011_235813_V06'), null);
     assert.equal(archiveDayPrefix(new Date(Date.UTC(2026, 0, 5))), '2026/01/05/');
+});
+
+test('older archive keys: gzip files, with and without an Archive II version', () => {
+    assert.deepEqual(parseArchiveKey('2013/05/20/KTLX/KTLX20130520_000122_V06.gz'), { site: 'KTLX', timestamp: '20130520-000122', archiveVersion: '06', gzip: true });
+    assert.deepEqual(parseArchiveKey('2010/05/03/KTLX/KTLX20100503_000146_V03.gz'), { site: 'KTLX', timestamp: '20100503-000146', archiveVersion: '03', gzip: true });
+    assert.deepEqual(parseArchiveKey('1999/05/03/KTLX/KTLX19990503_000321.gz'), { site: 'KTLX', timestamp: '19990503-000321', archiveVersion: null, gzip: true });
+    assert.equal(parseArchiveKey('1999/05/03/KTLX/KTLX19990503_000321'), null, 'an unversioned key is only ever a .gz file');
+    assert.equal(parseArchiveKey('2013/05/20/KTLX/KTLX20130520_000122_V06.gz.tmp'), null);
+});
+
+test('a 1999 archive day lists its gzip volumes', async () => {
+    const fetcher = async () => new Response(xml(contents(['1999/05/03/KTLX/KTLX19990503_001311.gz', '1999/05/03/KTLX/KTLX19990503_000321.gz'])));
+    const out = await listArchiveDay('KTLX', new Date(Date.UTC(1999, 4, 3)), { fetcher });
+    assert.deepEqual(out.map((o) => [o.timestamp, o.gzip, o.archiveVersion]), [['19990503-000321', true, null], ['19990503-001311', true, null]]);
 });
 
 test('chunk keys', () => {
