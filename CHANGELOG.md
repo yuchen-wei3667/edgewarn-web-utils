@@ -27,6 +27,7 @@ releases are published from git tags (see the release section in
 - Add the U.S. Climate Normals client to `/net`: `fetchNormals` reads a station's daily, monthly, hourly or annual normals for 1991-2020, 1981-2010 or 2006-2020 from the public bucket, `parseNormalsCsv` keeps each value with its flags and years, and `normalValue` looks one up by month, day and hour. `CLIMATE_SOURCES` registers it.
 - Add ProbSevere storm objects to `/mrms`: `listProbSevereDay` and `probSevereTimeListing` list the two-minute snapshots in the MRMS bucket from 14 Oct 2020, `parseProbSevere` reads v3 objects with their severe, hail, wind and tornado probabilities and the older single-probability format, and `advectProbSevere` moves an object along its motion. `PROBSEVERE_SOURCE` registers it.
 - Add dprog/dt and postage-stamp run sets to `/models`: `dprogdtInits` names the cycles whose runs reach a valid time, `dprogdtRunSet` picks the published runs that show it at an exact step, newest first, `postageStampSet` lays out every member of an ensemble run and `modelStampSet` lines up several models at one valid time.
+- Add `streamlines` to `/models`: evenly spaced streamlines of a wind field over a lat/lon box, traced both ways from a seed grid and stopped where they near another line, leave the box, reach calm or missing wind or close on themselves. It takes the same `WindSampler` as `integrateTrajectory` and returns each line with its speeds.
 
 ## 2026.11.22-alpha.1
 

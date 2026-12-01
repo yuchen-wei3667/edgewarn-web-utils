@@ -262,3 +262,5 @@ export {
     modelStampSet,
 } from './runSets.ts';
 export type { RunSetEntry, RunSetOptions, PostageStamp, PostageStampSet, ModelStamp } from './runSets.ts';
+export { streamlines } from './streamlines.ts';
+export type { Streamline, StreamlineBounds, StreamlineOptions } from './streamlines.ts';
