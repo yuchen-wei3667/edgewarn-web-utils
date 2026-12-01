@@ -50,7 +50,7 @@ export const gfs = defineDataset({
     shortLabel: 'GFS',
     docs: { runs: '00, 06, 12 and 18 UTC', length: '384 hours: hourly to 120, then every 3 hours' },
     about: { provider: 'NOAA', category: 'global' },
-    access: { corsVerifiedOn: '2026-10-26' },
+    access: { corsVerifiedOn: '2026-10-26', archiveStart: '2021-01-01' },
     surfaces: ['viewer'],
     profiles: {
         levels: GFS_LEVELS,

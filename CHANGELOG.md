@@ -14,6 +14,7 @@ releases are published from git tags (see the release section in
 - Add source health records to `/time`: `SourceHealth` keeps a feed's newest good time and last failure; `recordListingSuccess`, `recordListingFailure` and `recordFrames` update it, and `readSourceHealth` reads it against a cadence and publication delay as `ok`, `late`, `stale`, `empty`, `failing` or `unknown`.
 - Add registry entries for sources outside `/models`: `DataSourceEntry` in `/net` (origin, archive start and end, CORS check date, listing kind, cadence and latency) with `archiveCovers`, `isCorsReadable`, `healthPolicyFor` and `validateDataSources`; `OBS_SOURCES` (AWC METAR, ISD, IEM ASOS) in `/net`, `NEXRAD_SOURCES` in `/nexrad/feed`, `MRMS_SOURCE` in `/mrms`, and `GOES_SATELLITES` with `goesSatellitesOn` and `goesSatelliteFor` (which satellite held East or West on a date) in `/goes/feed`.
 - Fix `/models` GFS object URLs for archived runs before the 22 Mar 2021 12z cycle, which the bucket keeps directly under the cycle directory instead of `atmos/`.
+- Add model runs for any archived date to `/models`: `access.archiveStart` on datasets (HRRR from 30 Jul 2014, GFS from 1 Jan 2021), `modelArchiveCovers`, `cycleInitsBetween` and `cycleInitsOnDay` (no requests), `listRunsBetween` (published steps per run, probed a few at a time), `modelRunTimeListing`, and `snapRunStep` with `formatRunStep`, which pick the run and step that show a valid time and label it `F03 from 12Z`.
 
 ## 2026.11.22-alpha.1
 

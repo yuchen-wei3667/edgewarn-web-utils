@@ -81,6 +81,20 @@ export {
 } from './listing.ts';
 export type { ModelRunInfo, ModelProbe, ProbeResult, ModelStepSource, ChooseStepContext } from './listing.ts';
 export {
+    MAX_ENUMERATED_RUNS,
+    RUN_PROBE_CONCURRENCY,
+    modelArchiveStartMs,
+    modelArchiveCovers,
+    cycleInitsBetween,
+    cycleInitsOnDay,
+    listRunsBetween,
+    modelRunTimeListing,
+    runId,
+    snapRunStep,
+    formatRunStep,
+} from './archive.ts';
+export type { ListRunsOptions, RunStepSnap, SnapRunOptions } from './archive.ts';
+export {
     MODEL_PANES,
     PTYPE_CODES,
     MODEL_FIELDS,

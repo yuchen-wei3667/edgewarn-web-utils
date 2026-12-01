@@ -388,6 +388,11 @@ export interface ModelAbout {
 export interface ModelAccess {
     /** `YYYY-MM-DD` the data host last passed `scripts/verify-url-cors.mjs --range` (206 plus `Access-Control-Allow-Origin`). */
     corsVerifiedOn: string;
+    /**
+     * First UTC day, `YYYY-MM-DD`, the host holds a run of this dataset. Absent where it has not been
+     * measured; the archive listings then do not rule out any date.
+     */
+    archiveStart?: string;
 }
 
 /**
