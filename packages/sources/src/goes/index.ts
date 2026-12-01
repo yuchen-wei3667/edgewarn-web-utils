@@ -15,6 +15,7 @@ export {
     timestampToDate,
     hourPrefix,
     fileStem,
+    GOES_ANY_SCAN_MODE,
     goesUrl,
     hoursBetween,
     listScans,
@@ -52,3 +53,5 @@ export type { GoesTileKey, LonLatBounds, TexMap, GoesDraw } from './tiles.ts';
 export { GOES_MAX_LISTING_HOURS, goesTimeListing } from './time-listing.ts';
 export { GOES_SATELLITES, goesSatellitesOn, goesSatelliteFor } from './registry.ts';
 export type { GoesSatelliteEntry } from './registry.ts';
+export { goesArchiveOptions, goesArchiveUrl, listGoesArchive, goesArchiveTimeListing } from './archive.ts';
+export type { GoesArchiveFrame } from './archive.ts';
