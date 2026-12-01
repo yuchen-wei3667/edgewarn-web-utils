@@ -204,7 +204,9 @@ export const PRODUCT_SOURCES: readonly DataSourceEntry[] = [
 
 /**
  * Climate references. The U.S. Climate Normals are fixed tables per station and period, not a time
- * series, so they cover any date; the cadence is the finest table (one row per day).
+ * series, so they cover any date; the cadence is the finest table (one row per day). The climate indices
+ * (ONI, AO, NAO and PNA from CPC; MEI v2 from PSL) are monthly text files updated about ten days after a
+ * month ends; neither host was checked for CORS.
  */
 export const CLIMATE_SOURCES: readonly DataSourceEntry[] = [
     {
@@ -221,5 +223,35 @@ export const CLIMATE_SOURCES: readonly DataSourceEntry[] = [
         cadenceMs: 24 * HOUR,
         latencyMs: 0,
         attribution: 'NOAA NCEI U.S. Climate Normals',
+    },
+    {
+        id: 'cpc-indices',
+        label: 'Climate indices (CPC)',
+        kind: 'climate',
+        provider: 'NOAA Climate Prediction Center',
+        origin: 'https://www.cpc.ncep.noaa.gov',
+        history: true,
+        archiveStart: '1950-01-01',
+        archiveEnd: null,
+        corsVerifiedOn: null,
+        listing: 'file',
+        cadenceMs: 30 * 24 * HOUR,
+        latencyMs: 10 * 24 * HOUR,
+        attribution: 'NOAA Climate Prediction Center',
+    },
+    {
+        id: 'psl-indices',
+        label: 'Climate indices (PSL)',
+        kind: 'climate',
+        provider: 'NOAA Physical Sciences Laboratory',
+        origin: 'https://psl.noaa.gov',
+        history: true,
+        archiveStart: '1979-01-01',
+        archiveEnd: null,
+        corsVerifiedOn: null,
+        listing: 'file',
+        cadenceMs: 30 * 24 * HOUR,
+        latencyMs: 10 * 24 * HOUR,
+        attribution: 'NOAA Physical Sciences Laboratory',
     },
 ];
