@@ -7,7 +7,7 @@ import type { SourceHealthPolicy } from '../time/source-health.ts';
  * in their own configs (`/models`).
  */
 
-export type DataSourceKind = 'radar' | 'satellite' | 'mrms' | 'obs' | 'products' | 'climate';
+export type DataSourceKind = 'radar' | 'satellite' | 'mrms' | 'obs' | 'products' | 'climate' | 'aviation';
 
 /**
  * How a source's times are found: `daily` and `hourly` list a bucket one UTC day or hour at a time;
@@ -254,4 +254,33 @@ export const CLIMATE_SOURCES: readonly DataSourceEntry[] = [
         latencyMs: 10 * 24 * HOUR,
         attribution: 'NOAA Physical Sciences Laboratory',
     },
+];
+
+const awc = (id: string, label: string, cadenceMs: number, latencyMs: number): DataSourceEntry => ({
+    id,
+    label,
+    kind: 'aviation',
+    provider: 'NOAA Aviation Weather Center',
+    origin: 'https://aviationweather.gov/api/data',
+    history: false,
+    archiveStart: null,
+    archiveEnd: null,
+    corsVerifiedOn: null,
+    listing: 'query',
+    cadenceMs,
+    latencyMs,
+    attribution: 'NOAA Aviation Weather Center',
+});
+
+/**
+ * Aviation hazards from AWC's data API, which keeps recent products only. TAFs are issued every six hours
+ * and amended between; SIGMETs and AIRMETs when a hazard starts or changes; G-AIRMETs every six hours as
+ * snapshots three hours apart. AWC was not checked for CORS.
+ */
+export const AVIATION_SOURCES: readonly DataSourceEntry[] = [
+    awc('awc-taf', 'TAF (Aviation Weather Center)', 6 * HOUR, 10 * MIN),
+    awc('awc-pirep', 'PIREP (Aviation Weather Center)', 5 * MIN, 5 * MIN),
+    awc('awc-airsigmet', 'SIGMET and AIRMET (Aviation Weather Center)', HOUR, 5 * MIN),
+    awc('awc-isigmet', 'International SIGMET (Aviation Weather Center)', HOUR, 10 * MIN),
+    awc('awc-gairmet', 'G-AIRMET (Aviation Weather Center)', 3 * HOUR, 15 * MIN),
 ];
