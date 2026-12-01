@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<stations created="2026-12-01T15:15:01UTC" count="3">
+  <station id="41009" lat="28.508" lon="-80.185" elev="0" name="CANAVERAL 20 NM East of Cape Canaveral, FL" owner="NDBC" pgm="NDBC Meteorological/Ocean" type="buoy" met="y" currents="n" waterquality="n" dart="n"/>
+  <station id="0y2w3" lat="44.794" lon="-87.313" elev="180" name="Sturgeon Bay CG Station, WI" owner="U.S.C.G. Marine Weather Observer" pgm="IOOS Partners" type="fixed" met="y" currents="n" waterquality="n" dart="n"/>
+  <station id="21413" lat="30.515" lon="152.123" name="SOUTHEAST TOKYO &amp; 700NM" owner="NDBC" pgm="Tsunami" type="dart" met="n" currents="n" waterquality="n" dart="y"/>
+  <station id="nopos" name="Broken"/>
+</stations>

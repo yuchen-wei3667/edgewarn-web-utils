@@ -129,7 +129,16 @@ export {
     validateDataSources,
 } from './data-sources.ts';
 export type { DataSourceEntry, DataSourceKind, DataSourceListing } from './data-sources.ts';
-export { maxSkyCover, ceilingOf, metarWeather, KT_PER_MS, M_PER_FT, M_PER_MI, HPA_PER_INHG, MM_PER_IN } from './clients/surface-obs.ts';
+export {
+    maxSkyCover,
+    ceilingOf,
+    metarWeather,
+    KT_PER_MS,
+    M_PER_FT,
+    M_PER_MI,
+    HPA_PER_INHG,
+    MM_PER_IN,
+} from './clients/surface-obs.ts';
 export type { SurfaceOb, CloudLayer, SkyCover } from './clients/surface-obs.ts';
 export {
     ISD_BUCKET_URL,
@@ -178,6 +187,24 @@ export type {
     IemTextProduct,
     IemTextQuery,
 } from './clients/iem-products.ts';
+export {
+    NDBC_BASE_URL,
+    NDBC_REALTIME_DAYS,
+    NDBC_MAX_YEARS,
+    ndbcStationsUrl,
+    ndbcLatestUrl,
+    ndbcRealtimeUrl,
+    ndbcHistoricalUrl,
+    parseNdbcStations,
+    parseNdbcStdmet,
+    parseNdbcLatest,
+    fetchNdbcStations,
+    fetchNdbcLatest,
+    fetchNdbcRealtime,
+    fetchNdbcYear,
+    fetchNdbcRange,
+} from './clients/ndbc.ts';
+export type { NdbcConfig, NdbcStation, BuoyOb } from './clients/ndbc.ts';
 export {
     NORMALS_BUCKET_URL,
     normalsUrl,
