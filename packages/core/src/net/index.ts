@@ -196,3 +196,25 @@ export type {
     StationNormals,
     NormalsKey,
 } from './clients/normals.ts';
+export {
+    lsrToReport,
+    spcToReport,
+    isSevereReport,
+    filterReports,
+    warningSpan,
+    warningContains,
+    warningsAt,
+    VERIFYING_KINDS,
+    verifyWarnings,
+    unwarnedReports,
+    verificationSummary,
+} from './storm-queries.ts';
+export type {
+    StormReportKind,
+    StormReport,
+    QueryArea,
+    ReportFilter,
+    VerifyOptions,
+    WarningVerification,
+    VerificationSummary,
+} from './storm-queries.ts';
