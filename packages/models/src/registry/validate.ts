@@ -100,7 +100,9 @@ export function validateConfigs(
                     }
                 }
             }
-            if (seen.size !== SAMPLE_STEPS.length)
+            // An analysis (URMA) has one object per cycle and no other step, so its path does not vary by step.
+            const analysisOnly = c.runs.every((r) => r.steps.every((s) => s.from === 0 && s.to === 0));
+            if (!analysisOnly && seen.size !== SAMPLE_STEPS.length)
                 bad(c, `object ${key} gives the same path for different steps`);
         }
         if (!/^https:\/\/[^/]+$/.test(c.bucket)) bad(c, 'bucket must be an https origin without a path');

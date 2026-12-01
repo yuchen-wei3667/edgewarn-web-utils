@@ -1,0 +1,6 @@
+{
+  "source": "https://noaa-urma-pds.s3.amazonaws.com/urma2p5.20261130/urma2p5.t12z.2dvaranl_ndfd.grb2_wexp",
+  "measured": "2026-12-01",
+  "grid": { "projection": "lambert", "nx": 2345, "ny": 1597, "lat1": 19.228976, "lon1": 233.723448, "lov": 265, "latin1": 25, "latin2": 25, "dx": 2539.703, "dy": 2539.703, "scanMode": 64, "radiusM": 6371200 },
+  "drt": [0]
+}

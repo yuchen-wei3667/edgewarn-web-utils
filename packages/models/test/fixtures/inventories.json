@@ -5,6 +5,7 @@
   "hrrr-ak-f00": { "model": "hrrr-ak", "product": "mean", "step": 0, "files": { "sfc": "hrrr-ak/hrrr.t12z.wrfsfcf00.ak.grib2.idx", "prs": "hrrr-ak/hrrr.t12z.wrfprsf00.ak.grib2.idx" }, "report": true },
   "rap": { "model": "rap", "product": "mean", "step": 360, "files": { "pgrb": "rap/rap.t12z.awp130pgrbf06.grib2.idx" } },
   "nam": { "model": "nam", "product": "mean", "step": 360, "files": { "pgrb": "nam/nam.t12z.awphys06.tm00.grib2.idx" } },
+  "urma": { "model": "urma", "product": "mean", "step": 0, "files": { "anl": "urma/urma2p5.t12z.2dvaranl_ndfd.grb2_wexp.idx" } },
   "gfs-wave": { "model": "gfs-wave", "product": "mean", "step": 360, "files": { "wave": "gfs-wave/gfswave.t12z.global.0p25.f006.grib2.idx" } },
   "cfs": { "model": "cfs", "product": "mean", "step": 1080, "files": { "pgbf": "cfs/pgbf2026110106.01.2026103112.grb2.idx" } },
   "gefs-wave": { "model": "gefs-wave", "product": "mean", "step": 360, "files": { "mean": "gefs-wave/gefs.wave.t12z.mean.global.0p25.f006.grib2.idx" } },

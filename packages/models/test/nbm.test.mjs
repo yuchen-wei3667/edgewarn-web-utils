@@ -78,7 +78,8 @@ test('the fields offered are NBM\'s, grouped in the panes NBM has, with the shar
     assert.deepEqual(panesForModel('nbm').map((p) => p.id), ['surface', 'severe', 'winter', 'precip'], 'no pressure levels, no probability pane');
     // Nothing from the other models' own sets leaks in.
     assert.ok(!ids.some((id) => id.startsWith('REFS_') || /MB$/.test(id)));
-    assert.equal(getModelField('NBM_WIND_10M').models.join(), 'nbm,nbm-ak,nbm-hi,nbm-pr,nbm-gu');
+    // URMA analyses the same 10 m speed and direction on the same grid, so it shares the field.
+    assert.equal(getModelField('NBM_WIND_10M').models.join(), 'nbm,nbm-ak,nbm-hi,nbm-pr,nbm-gu,urma');
 });
 
 test('wind is drawn from speed and direction', () => {
