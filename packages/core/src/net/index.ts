@@ -127,3 +127,16 @@ export {
     validateDataSources,
 } from './data-sources.ts';
 export type { DataSourceEntry, DataSourceKind, DataSourceListing } from './data-sources.ts';
+export { maxSkyCover, ceilingOf, metarWeather, KT_PER_MS, M_PER_FT, M_PER_MI, HPA_PER_INHG, MM_PER_IN } from './clients/surface-obs.ts';
+export type { SurfaceOb, CloudLayer, SkyCover } from './clients/surface-obs.ts';
+export {
+    ISD_BUCKET_URL,
+    ISD_MAX_YEARS,
+    isdStationId,
+    isdUrl,
+    isdRemarkMetar,
+    parseIsdCsv,
+    fetchIsdYear,
+    fetchIsdRange,
+} from './clients/isd.ts';
+export type { IsdConfig } from './clients/isd.ts';
