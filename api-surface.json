@@ -199,6 +199,10 @@
     "isValidRgb",
     "mapValueToRgba",
     "normalizeColormapKey",
+    "palColorAt",
+    "palTableValue",
+    "palToColormap",
+    "parsePal",
     "thinColormapTicks"
   ],
   "./grib2": [
