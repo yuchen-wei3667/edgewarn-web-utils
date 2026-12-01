@@ -6,7 +6,7 @@
  * archive), so each says in its comment what it does.
  */
 
-import { equivalentPotentialTemperature, mixingRatioHpa, saturationVapourPressure } from './bolton.ts';
+import { equivalentPotentialTemperature, mixingRatioHpa, relativeHumidity } from './bolton.ts';
 import { SOUNDING_GRAVITY, SOUNDING_KELVIN_OFFSET, SOUNDING_RD } from './constants.ts';
 import { fieldAt, heightAt, heightsAgl, levelOfTemperature, pressureAtAgl } from './interp.ts';
 import { wetBulbC } from './thermo.ts';
@@ -132,7 +132,6 @@ export function hazardType(analysis: SoundingAnalysis): string {
 
 /* ---- dendritic growth zone and precipitation ---- */
 
-const relativeHumidity = (tC: number, tdC: number): number => (saturationVapourPressure(tdC) / saturationVapourPressure(tC)) * 100;
 const toFeet = (m: number): number => m * FEET_PER_METRE;
 
 export interface GrowthZone {

@@ -70,3 +70,9 @@ test('no columns is an empty grid, not a throw', () => {
     const grid = buildTimeHeight([]);
     assert.deepEqual([grid.times, grid.levels, grid.rh.length], [[], [], 0]);
 });
+
+test('relative humidity is capped at saturation and NaN when either input is missing', () => {
+    assert.equal(relativeHumidity(10, 11), 100);
+    assert.ok(Number.isNaN(relativeHumidity(Number.NaN, 5)));
+    assert.ok(Number.isNaN(relativeHumidity(5, Number.NaN)));
+});

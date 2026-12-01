@@ -1,5 +1,7 @@
-import { equivalentPotentialTemperature, saturationVapourPressure } from '../bolton.ts';
+import { equivalentPotentialTemperature, relativeHumidity } from '../bolton.ts';
 import type { Column } from '../types.ts';
+
+export { relativeHumidity };
 
 /**
  * The time-height section as arrays (phase 5.6): one column per valid time, one row per pressure level, ready for a canvas
@@ -26,9 +28,6 @@ export interface TimeHeightGrid {
     w?: Float32Array;
 }
 
-/** Relative humidity in percent from temperature and dewpoint (both degrees C); NaN when either is missing. */
-export const relativeHumidity = (tC: number, tdC: number): number =>
-    Number.isFinite(tC) && Number.isFinite(tdC) ? Math.min(100, 100 * saturationVapourPressure(tdC) / saturationVapourPressure(tC)) : Number.NaN;
 
 export function buildTimeHeight(columns: readonly Column[]): TimeHeightGrid {
     const sorted = [...columns].sort((a, b) => a.validMs - b.validMs);
