@@ -218,3 +218,5 @@ export type {
     WarningVerification,
     VerificationSummary,
 } from './storm-queries.ts';
+export { catalogTokens, buildCatalogIndex, searchCatalog, catalogItemFromSource } from './catalog-search.ts';
+export type { CatalogBox, CatalogItem, CatalogQuery, CatalogHit, CatalogIndex } from './catalog-search.ts';
