@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","id":"OKC","properties":{"elevation":393.0,"sname":"Oklahoma City/Will Rogers","time_domain":"(1937-Now)","archive_begin":"1937-01-01","archive_end":null,"state":"OK","country":"US","climate_site":"OKC","wfo":"OUN","tzname":"America/Chicago","ncdc81":"USW00013967","ncei91":"USW00013967","ugc_county":"OKC109","ugc_zone":"OKZ025","county":"Oklahoma","sid":"OKC","network":"OK_ASOS","online":true,"synop":null,"attributes":{}},"geometry":{"type":"Point","coordinates":[-97.6007,35.3889]}},
+{"type":"Feature","id":"CQB","properties":{"elevation":293.0,"sname":"Chandler","time_domain":"(2003-2019)","archive_begin":"2003-02-11","archive_end":"2019-06-30","state":"OK","country":"US","climate_site":null,"wfo":"OUN","tzname":"America/Chicago","ncdc81":null,"ncei91":null,"ugc_county":"OKC081","ugc_zone":"OKZ026","county":"Lincoln","sid":"CQB","network":"OK_ASOS","online":false,"synop":null,"attributes":{}},"geometry":{"type":"Point","coordinates":[-96.8858,35.7238]}},
+{"type":"Feature","id":"XXX","properties":{"sid":"XXX","network":"OK_ASOS"},"geometry":null}
+]}
