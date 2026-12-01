@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     OBS_SOURCES,
     PRODUCT_SOURCES,
+    CLIMATE_SOURCES,
     dayToMs,
     archiveCovers,
     isCorsReadable,
@@ -84,4 +85,10 @@ test('the observation entries are sound, and only ISD is read without a proxy', 
 test('the product archive entry is sound and reads through a proxy', () => {
     assert.deepEqual(validateDataSources(PRODUCT_SOURCES), []);
     assert.deepEqual(PRODUCT_SOURCES.filter(isCorsReadable), []);
+});
+
+test('the normals entry is sound, covers any date and reads without a proxy', () => {
+    assert.deepEqual(validateDataSources(CLIMATE_SOURCES), []);
+    assert.equal(archiveCovers(CLIMATE_SOURCES[0], Date.UTC(1950, 0, 1)), true);
+    assert.deepEqual(CLIMATE_SOURCES.filter(isCorsReadable).map((e) => e.id), ['normals']);
 });

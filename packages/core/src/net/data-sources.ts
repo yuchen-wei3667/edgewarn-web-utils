@@ -184,3 +184,25 @@ export const PRODUCT_SOURCES: readonly DataSourceEntry[] = [
         attribution: 'Iowa Environmental Mesonet, Iowa State University',
     },
 ];
+
+/**
+ * Climate references. The U.S. Climate Normals are fixed tables per station and period, not a time
+ * series, so they cover any date; the cadence is the finest table (one row per day).
+ */
+export const CLIMATE_SOURCES: readonly DataSourceEntry[] = [
+    {
+        id: 'normals',
+        label: 'U.S. Climate Normals',
+        kind: 'climate',
+        provider: 'NOAA NCEI',
+        origin: 'https://noaa-normals-pds.s3.amazonaws.com',
+        history: true,
+        archiveStart: null,
+        archiveEnd: null,
+        corsVerifiedOn: '2026-12-01',
+        listing: 'file',
+        cadenceMs: 24 * HOUR,
+        latencyMs: 0,
+        attribution: 'NOAA NCEI U.S. Climate Normals',
+    },
+];

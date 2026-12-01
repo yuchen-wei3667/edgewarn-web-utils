@@ -24,6 +24,7 @@ releases are published from git tags (see the release section in
 - Add an ISD (NCEI Global Hourly) client to `/net`: `fetchIsdYear` and `fetchIsdRange` read a station's yearly CSV from `noaa-global-hourly-pds`, and `parseIsdCsv` decodes its wind, gust, temperature, dewpoint, pressure, altimeter, visibility, cloud layers and hourly precipitation, with the METAR text and its weather groups. Reports come out as `SurfaceOb` (°C, knots, metres, hPa, mm), the shape every surface archive client returns, with `metarWeather`, `maxSkyCover` and `ceilingOf`.
 - Add the IEM ASOS/AWOS client to `/net`: `iemAsosUrl`, `fetchIemAsos` and `parseIemAsosCsv` read one station's METAR and SPECI archive as `SurfaceOb`s in metric units, and `fetchIemNetwork` lists the stations of a network. Pass a proxy as `baseUrl`; IEM is not checked for CORS.
 - Add IEM product archive clients to `/net`: `fetchIemWarnings` reads storm-based warning polygons valid at a time or issued over a range, `fetchIemMcdsAt` and `fetchIemOutlooksAt` read SPC mesoscale discussions and convective outlooks at a point, and `fetchIemText` splits NWS text products by AWIPS id and dates their headings. `PRODUCT_SOURCES` registers the archive.
+- Add the U.S. Climate Normals client to `/net`: `fetchNormals` reads a station's daily, monthly, hourly or annual normals for 1991-2020, 1981-2010 or 2006-2020 from the public bucket, `parseNormalsCsv` keeps each value with its flags and years, and `normalValue` looks one up by month, day and hour. `CLIMATE_SOURCES` registers it.
 
 ## 2026.11.22-alpha.1
 
