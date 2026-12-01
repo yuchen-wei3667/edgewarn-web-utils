@@ -71,3 +71,22 @@ export { GzCache, MrmsHttpError } from './gz-cache.ts';
 export type { GzCacheOptions, OpenedSource } from './gz-cache.ts';
 export { mrmsTimeListing } from './time-listing.ts';
 export { MRMS_SOURCE } from './registry.ts';
+export {
+    PROBSEVERE_ARCHIVE_START,
+    PROBSEVERE_V3_START,
+    PROBSEVERE_SOURCE,
+    parseProbSevereKey,
+    probSevereDayPrefix,
+    probSevereUrl,
+    listProbSevereDay,
+    probSevereTimeListing,
+    parseProbSevere,
+    fetchProbSevere,
+    advectProbSevere,
+} from './probsevere.ts';
+export type {
+    ProbSevereFrame,
+    ProbSevereListingOptions,
+    ProbSevereObject,
+    ProbSevereSnapshot,
+} from './probsevere.ts';
