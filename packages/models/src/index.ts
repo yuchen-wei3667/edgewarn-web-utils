@@ -264,3 +264,16 @@ export {
 export type { RunSetEntry, RunSetOptions, PostageStamp, PostageStampSet, ModelStamp } from './runSets.ts';
 export { streamlines } from './streamlines.ts';
 export type { Streamline, StreamlineBounds, StreamlineOptions } from './streamlines.ts';
+export { areaSamples, summarizeArea, areaStats, areaHistogram } from './areaStats.ts';
+export type {
+    AreaPolygon,
+    AreaMultiPolygon,
+    AreaBox,
+    StatsArea,
+    AreaSamples,
+    AreaSampleOptions,
+    AreaStats,
+    AreaStatsOptions,
+    Histogram,
+    HistogramOptions,
+} from './areaStats.ts';
