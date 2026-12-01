@@ -6,6 +6,14 @@ Versions are hand-bumped CalVer prereleases (`YYYY.MM.DD-alpha.N`); the
 releases are published from git tags (see the release section in
 `README.md`).
 
+## 2026.12.1-alpha.1
+
+- Add AWC aviation hazard readers to `/net`: `fetchTafs` and `parseTafs` read TAFs with their periods, ceilings and flight categories (`flightCategory`), and `tafAt` gives the conditions at a time with BECMG changes applied and TEMPO and PROB groups beside them; `fetchPireps` reads pilot reports with turbulence and icing layers; `fetchAirSigmets`, `fetchInternationalSigmets` and `fetchGAirmets` read domestic SIGMETs and AIRMETs, international SIGMETs (multi-part areas included) and G-AIRMET snapshots as lon/lat rings with bases and tops in feet; `hazardValidAt` says whether one holds at a time. URL builders (`tafUrl`, `pirepUrl`, `airSigmetUrl`, `isigmetUrl`, `gAirmetUrl`) check their parameters. `AVIATION_SOURCES` registers the five products under a new `aviation` kind.
+- Add NDBC readers to `/net`: `fetchNdbcStations` reads the station list, `fetchNdbcLatest` every station's newest report with its position, `fetchNdbcRealtime` a station's last 45 days, `fetchNdbcYear` an archived year (gunzipped) and `fetchNdbcRange` a range across both. Reports come out as `BuoyOb` in metric units (wind in knots), with NDBC's `MM` and nines read as missing and older file layouts read by column name. `OBS_SOURCES` gains `ndbc`.
+- Add climate index readers to `/net`: `fetchClimateIndex` reads the Oceanic Niño Index, the Arctic Oscillation, North Atlantic Oscillation and Pacific/North American indices from CPC and the Multivariate ENSO Index v2 from PSL into one monthly series (`parseOni`, `parseMonthlyIndex`, `parsePslTable`, `climateIndexAt`, `CLIMATE_INDICES`). `CLIMATE_SOURCES` gains `cpc-indices` and `psl-indices`.
+- Add an HREF ensemble product reader to `/models`: `listHrefRuns`, `listHrefDays` and `listHrefFiles` read the NOMADS directory pages, `fetchHrefInventory` and `findHrefMessage` pick a message by variable, level, forecast and probability threshold, `fetchHrefMessage` reads it by byte range and `fetchHrefField` decodes it on the grid it carries. `HREF_SOURCE` registers it under a new `model` kind.
+- `DataSourceKind` gains `aviation` and `model`. AWC, NDBC, CPC, PSL and NOMADS are not checked for CORS: pass a proxy as `baseUrl` or a fetch that rewrites the URL.
+
 ## 2026.12.1-alpha.0
 
 - Fix `/met` sounding plate relative humidity: the dendritic growth zone mean and the precipitation panel's saturated-top test now cap RH at 100% and skip missing levels, the same `relativeHumidity` the `/met/plot` time-height section uses.
