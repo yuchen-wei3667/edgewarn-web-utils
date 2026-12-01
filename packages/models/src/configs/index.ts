@@ -5,6 +5,7 @@ import { hrrrSubh } from './datasets/hrrr-subh.ts';
 import { hrrrAk } from './datasets/hrrr-ak.ts';
 import { rap } from './datasets/rap.ts';
 import { nam } from './datasets/nam.ts';
+import { urma } from './datasets/urma.ts';
 import { nbmAk } from './datasets/nbm-ak.ts';
 import { nbmHi } from './datasets/nbm-hi.ts';
 import { nbmPr } from './datasets/nbm-pr.ts';
@@ -71,4 +72,5 @@ export const MODEL_CONFIGS = [
     aigfs,
     hafsA,
     hafsB,
+    urma,
 ] as const;

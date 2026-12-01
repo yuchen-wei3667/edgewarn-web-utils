@@ -17,6 +17,7 @@ const GROUPS: readonly { id: ModelGroupId; label: string }[] = [
     { id: 'ai', label: 'AI' },
     { id: 'hurricane', label: 'Hurricane' },
     { id: 'climate', label: 'Climate' },
+    { id: 'analysis', label: 'Analysis' },
 ];
 
 /** The declared category, except that an AI model stays AI and any other ensemble counts as an ensemble. */

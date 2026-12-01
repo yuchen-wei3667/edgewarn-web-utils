@@ -18,6 +18,7 @@ releases are published from git tags (see the release section in
 - Add GOES archive listings to `/goes/feed`: `listGoesArchive` and `goesArchiveTimeListing` list a band from the satellite that held East or West on each UTC day (GOES-16, 17, 18 or 19) in whatever scan mode it used (`GOES_ANY_SCAN_MODE`, for GOES-16's mode 3 before April 2019); frames carry their satellite and bucket (`goesArchiveUrl`).
 - `/nexrad/feed` lists Level II archive days before mid-2016: `parseArchiveKey` accepts the archive's gzip keys (`_V06.gz`, `_V03.gz`, unversioned `.gz` before 2008), and `ArchiveObject` gains `archiveVersion` and `gzip` so a reader knows to gunzip and which volumes may hold message type 1 records. `Level3Object` is now its own interface.
 models: NAM 12 km (grid 218) from its archive, 16 Sep 2021 to its last run at 06 UTC on 3 Nov 2026. `access.archiveEnd` marks a model that is no longer published, and the run listings stop at it.
+models: URMA 2.5 km hourly analysis (temperature, dewpoint, 10 m wind and gust, visibility, ceiling, cloud cover), indexed from 17 Apr 2024, in a new Analysis group. A dataset whose only step is 0 may reuse one object path for every step.
 
 ## 2026.11.22-alpha.1
 

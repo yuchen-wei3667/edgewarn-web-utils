@@ -372,7 +372,7 @@ export interface MercatorGrid {
 export type DeclaredGrid = LambertGrid | LatLonGrid | PolarStereoGrid | MercatorGrid;
 
 export type ModelCategory =
-    'global' | 'regional' | 'convection-allowing' | 'ensemble' | 'ai' | 'hurricane' | 'climate';
+    'global' | 'regional' | 'convection-allowing' | 'ensemble' | 'ai' | 'hurricane' | 'climate' | 'analysis';
 
 /** Who produces the model and what the viewer must say about the bytes it shows. */
 export interface ModelAbout {
