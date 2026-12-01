@@ -140,3 +140,14 @@ export {
     fetchIsdRange,
 } from './clients/isd.ts';
 export type { IsdConfig } from './clients/isd.ts';
+export {
+    IEM_BASE_URL,
+    IEM_ASOS_MAX_DAYS,
+    iemAsosUrl,
+    parseIemAsosCsv,
+    fetchIemAsos,
+    iemNetworkUrl,
+    parseIemNetwork,
+    fetchIemNetwork,
+} from './clients/iem-asos.ts';
+export type { IemConfig, IemStation } from './clients/iem-asos.ts';
