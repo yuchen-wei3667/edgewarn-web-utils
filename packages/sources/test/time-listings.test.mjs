@@ -4,6 +4,7 @@ import { nexradArchiveTimeListing, nexradLevel3TimeListing } from '@edgewarn/web
 import { mrmsTimeListing } from '@edgewarn/web-utils/mrms';
 import { goesTimeListing, GOES_MAX_LISTING_HOURS } from '@edgewarn/web-utils/goes/feed';
 import { getGoesSector, getGoesBand } from '@edgewarn/web-utils/goes';
+import { snapToFrame } from '@edgewarn/web-utils/time';
 
 /** A bucket that answers a ListObjectsV2 request with every key under the asked prefix. */
 function bucket(keys, calls = []) {
@@ -21,7 +22,7 @@ function bucket(keys, calls = []) {
 
 const at = (d, h, m, s = 0) => Date.UTC(2024, 3, d, h, m, s);
 
-test('Level II volumes across midnight list as one range', async () => {
+test('Level II volumes across midnight list as one range and snap with their offset', async () => {
     const calls = [];
     const fetcher = bucket([
         '2024/04/27/KTLX/KTLX20240427_235801_V06',
@@ -34,7 +35,9 @@ test('Level II volumes across midnight list as one range', async () => {
     const frames = await listing.list({ startMs: at(27, 23, 0), endMs: at(28, 1, 0) });
     assert.deepEqual(frames.map((f) => f.item.timestamp), ['20240427-235801', '20240428-000312']);
     assert.deepEqual(calls, ['2024/04/27/KTLX/', '2024/04/28/KTLX/']);
-    assert.equal(frames[1].id, '2024/04/28/KTLX/KTLX20240428_000312_V06');
+    const snap = snapToFrame(frames, at(28, 0, 2));
+    assert.equal(snap.frame.id, '2024/04/28/KTLX/KTLX20240428_000312_V06');
+    assert.equal(snap.offsetMs, 72_000);
 });
 
 test('Level III volumes list by their volume start', async () => {

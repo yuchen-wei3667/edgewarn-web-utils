@@ -31,6 +31,7 @@
     "findClosestTimestamp",
     "formatDateUTC",
     "formatExpiresIn",
+    "formatSnapOffset",
     "formatTimeLabel",
     "framesForTimeline",
     "framesInRange",
@@ -39,6 +40,8 @@
     "normalizeFrames",
     "parseTimestampUTC",
     "roundTimestampToHour",
+    "snapAll",
+    "snapToFrame",
     "staticTimeListing",
     "timestampToMs",
     "utcDaysInRange"
