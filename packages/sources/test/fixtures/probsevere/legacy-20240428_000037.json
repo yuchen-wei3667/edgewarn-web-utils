@@ -1,0 +1,406 @@
+{
+ "source": "NOAA/NCEP Central Operations",
+ "product": "ProbSevere",
+ "validTime": "20240428_000037 UTC",
+ "productionTime": "20240428_000203 UTC",
+ "machine": "vm-bldr-mrms-ops-probsvr1.ncep.noaa.gov",
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -100.4,
+       33.16
+      ],
+      [
+       -100.36,
+       33.16
+      ],
+      [
+       -100.35,
+       33.15
+      ],
+      [
+       -100.33,
+       33.15
+      ],
+      [
+       -100.31,
+       33.13
+      ],
+      [
+       -100.29,
+       33.14
+      ],
+      [
+       -100.25,
+       33.14
+      ],
+      [
+       -100.23,
+       33.12
+      ],
+      [
+       -100.23,
+       33.09
+      ],
+      [
+       -100.25,
+       33.07
+      ],
+      [
+       -100.26,
+       33.03
+      ],
+      [
+       -100.33,
+       32.98
+      ],
+      [
+       -100.4,
+       32.98
+      ],
+      [
+       -100.45,
+       33.03
+      ],
+      [
+       -100.45,
+       33.1
+      ],
+      [
+       -100.44,
+       33.12
+      ],
+      [
+       -100.4,
+       33.16
+      ]
+     ]
+    ]
+   },
+   "models": {
+    "probsevere": {
+     "PROB": "99",
+     "LINE01": "ProbHail: 99%; ProbWind: 81%; ProbTor: 2%",
+     "LINE02": "- MESH: 1.88 in.",
+     "LINE03": "- VIL Density: 3.74 g/m^3",
+     "LINE04": "- Flash Rate: 22 fl/min",
+     "LINE05": "- Flash Density (max in last 30 min): 0.67 fl/min/km^2",
+     "LINE06": "- Max LLAzShear: 0.005 /s",
+     "LINE07": "- 98% LLAzShear: 0.004 /s",
+     "LINE08": "- 98% MLAzShear: 0.003 /s",
+     "LINE09": "- Norm. vert. growth rate: 2301Z 6.7%/min (strong)",
+     "LINE10": "- EBShear: 62.7 kts; SRH 0-1km AGL: 157 m^2/s^2",
+     "LINE11": "- MUCAPE: 3757 J/kg; MLCAPE: 2610 J/kg; MLCIN: -20 J/kg",
+     "LINE12": "- MeanWind 1-3kmAGL: 20.5 kts",
+     "LINE13": "- Wetbulb 0C hgt: 10.2 kft AGL",
+     "LINE14": "- CAPE -10C to -30C: 823 J/kg; PWAT: 1.5 in.",
+     "LINE15": "Avg. beam height (ARL): 6.22 kft / 1.90 km"
+    },
+    "probtor": {
+     "PROB": "2",
+     "LINE01": "ProbTor: 2%",
+     "LINE02": "- Max LLAzShear: 0.005 /s (weak)",
+     "LINE03": "- 98% LLAzShear: 0.004 /s (weak)",
+     "LINE04": "- 98% MLAzShear: 0.003 /s (weak)",
+     "LINE05": "- Flash Density: 0.67 fl/min/km^2",
+     "LINE06": "- SRH 0-1km AGL: 157 m2/s2",
+     "LINE07": "- EBShear: 62.7 kts",
+     "LINE08": "- MeanWind 1-3kmAGL: 20.5 kts",
+     "LINE09": "- MLCAPE/MLCIN: 2610/-20 J/kg",
+     "LINE10": "Avg. beam height (ARL): 6.22 kft / 1.90 km"
+    },
+    "probhail": {
+     "PROB": "99",
+     "LINE01": "ProbHail: 99%",
+     "LINE02": "- MESH: 1.88 in.",
+     "LINE03": "- Flash Rate: 22 fl/min",
+     "LINE04": "- Norm. vert. growth rate: 2301Z 6.7%/min (strong)",
+     "LINE05": "- EBShear: 62.7 kts",
+     "LINE06": "- CAPE -10C to -30C: 823 J/kg",
+     "LINE07": "- PWAT: 1.5 in.",
+     "LINE08": "- Wetbulb 0C hgt: 10.2 kft AGL"
+    },
+    "probwind": {
+     "PROB": "81",
+     "LINE01": "ProbWind: 81%",
+     "LINE02": "- MESH: 1.88 in.",
+     "LINE03": "- VIL Density: 3.74 g/m^3",
+     "LINE04": "- Flash Rate: 22 fl/min",
+     "LINE05": "- 98% LLAzShear: 0.004 /s (moderate)",
+     "LINE06": "- 98% MLAzShear: 0.003 /s (weak)",
+     "LINE07": "- Norm. vert. growth rate: 2301Z 6.7%/min (strong)",
+     "LINE08": "- EBShear: 62.7 kts",
+     "LINE09": "- MeanWind 1-3kmAGL: 20.5 kts",
+     "LINE10": "- MUCAPE: 3757 J/kg; MLCAPE: 2610 J/kg"
+    }
+   },
+   "properties": {
+    "MUCAPE": "3757",
+    "MLCAPE": "2610",
+    "MLCIN": "-20",
+    "EBSHEAR": "62.7",
+    "SRH01KM": "157",
+    "MEANWIND_1-3kmAGL": "20.5",
+    "MESH": "1.88",
+    "VIL_DENSITY": "3.74",
+    "FLASH_RATE": "22",
+    "FLASH_DENSITY": "0.67",
+    "MAXLLAZ": "0.005",
+    "P98LLAZ": "0.004",
+    "P98MLAZ": "0.003",
+    "MAXRC_EMISS": "2301Z 6.7%/min (strong)",
+    "MAXRC_ICECF": "2326Z 0.0/min (weak)",
+    "WETBULB_0C_HGT": "10.2",
+    "PWAT": "1.5",
+    "CAPE_M10M30": "823",
+    "LJA": "0.3",
+    "SIZE": "330",
+    "AVG_BEAM_HGT": "6.22 kft / 1.90 km",
+    "MOTION_EAST": "9.803",
+    "MOTION_SOUTH": "-12.147",
+    "PS": "100",
+    "ID": "200260"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -99.28,
+       33.81
+      ],
+      [
+       -99.18,
+       33.8
+      ],
+      [
+       -99.17,
+       33.79
+      ],
+      [
+       -99.14,
+       33.79
+      ],
+      [
+       -99.12,
+       33.77
+      ],
+      [
+       -99.13,
+       33.73
+      ],
+      [
+       -99.22,
+       33.64
+      ],
+      [
+       -99.22,
+       33.63
+      ],
+      [
+       -99.25,
+       33.6
+      ],
+      [
+       -99.33,
+       33.6
+      ],
+      [
+       -99.41,
+       33.54
+      ],
+      [
+       -99.49,
+       33.54
+      ],
+      [
+       -99.56,
+       33.48
+      ],
+      [
+       -99.66,
+       33.48
+      ],
+      [
+       -99.77,
+       33.38
+      ],
+      [
+       -99.81,
+       33.36
+      ],
+      [
+       -99.83,
+       33.36
+      ],
+      [
+       -99.84,
+       33.37
+      ],
+      [
+       -99.84,
+       33.4
+      ],
+      [
+       -99.82,
+       33.42
+      ],
+      [
+       -99.78,
+       33.49
+      ],
+      [
+       -99.73,
+       33.54
+      ],
+      [
+       -99.66,
+       33.58
+      ],
+      [
+       -99.64,
+       33.58
+      ],
+      [
+       -99.62,
+       33.6
+      ],
+      [
+       -99.57,
+       33.6
+      ],
+      [
+       -99.56,
+       33.61
+      ],
+      [
+       -99.53,
+       33.61
+      ],
+      [
+       -99.52,
+       33.62
+      ],
+      [
+       -99.47,
+       33.63
+      ],
+      [
+       -99.41,
+       33.68
+      ],
+      [
+       -99.36,
+       33.69
+      ],
+      [
+       -99.32,
+       33.73
+      ],
+      [
+       -99.32,
+       33.77
+      ],
+      [
+       -99.28,
+       33.81
+      ]
+     ]
+    ]
+   },
+   "models": {
+    "probsevere": {
+     "PROB": "92",
+     "LINE01": "ProbHail: 92%; ProbWind: 87%; ProbTor: 1%",
+     "LINE02": "- MESH: 1.72 in.",
+     "LINE03": "- VIL Density: 3.66 g/m^3",
+     "LINE04": "- Flash Rate: 44 fl/min",
+     "LINE05": "- Flash Density (max in last 30 min): 0.38 fl/min/km^2",
+     "LINE06": "- Max LLAzShear: 0.005 /s",
+     "LINE07": "- 98% LLAzShear: 0.003 /s",
+     "LINE08": "- 98% MLAzShear: 0.005 /s",
+     "LINE09": "- Norm. vert. growth rate: N/A",
+     "LINE10": "- EBShear: 47.2 kts; SRH 0-1km AGL: 274 m^2/s^2",
+     "LINE11": "- MUCAPE: 3562 J/kg; MLCAPE: 3315 J/kg; MLCIN: -58 J/kg",
+     "LINE12": "- MeanWind 1-3kmAGL: 30.8 kts",
+     "LINE13": "- Wetbulb 0C hgt: 10.7 kft AGL",
+     "LINE14": "- CAPE -10C to -30C: 824 J/kg; PWAT: 1.7 in.",
+     "LINE15": "Avg. beam height (ARL): 3.91 kft / 1.19 km"
+    },
+    "probtor": {
+     "PROB": "1",
+     "LINE01": "ProbTor: 1%",
+     "LINE02": "- Max LLAzShear: 0.005 /s (weak)",
+     "LINE03": "- 98% LLAzShear: 0.003 /s (weak)",
+     "LINE04": "- 98% MLAzShear: 0.005 /s (weak)",
+     "LINE05": "- Flash Density: 0.38 fl/min/km^2",
+     "LINE06": "- SRH 0-1km AGL: 274 m2/s2",
+     "LINE07": "- EBShear: 47.2 kts",
+     "LINE08": "- MeanWind 1-3kmAGL: 30.8 kts",
+     "LINE09": "- MLCAPE/MLCIN: 3315/-58 J/kg",
+     "LINE10": "Avg. beam height (ARL): 3.91 kft / 1.19 km"
+    },
+    "probhail": {
+     "PROB": "92",
+     "LINE01": "ProbHail: 92%",
+     "LINE02": "- MESH: 1.72 in.",
+     "LINE03": "- Flash Rate: 44 fl/min",
+     "LINE04": "- Norm. vert. growth rate: N/A",
+     "LINE05": "- EBShear: 47.2 kts",
+     "LINE06": "- CAPE -10C to -30C: 824 J/kg",
+     "LINE07": "- PWAT: 1.7 in.",
+     "LINE08": "- Wetbulb 0C hgt: 10.7 kft AGL"
+    },
+    "probwind": {
+     "PROB": "87",
+     "LINE01": "ProbWind: 87%",
+     "LINE02": "- MESH: 1.72 in.",
+     "LINE03": "- VIL Density: 3.66 g/m^3",
+     "LINE04": "- Flash Rate: 44 fl/min",
+     "LINE05": "- 98% LLAzShear: 0.003 /s (weak)",
+     "LINE06": "- 98% MLAzShear: 0.005 /s (moderate)",
+     "LINE07": "- Norm. vert. growth rate: N/A",
+     "LINE08": "- EBShear: 47.2 kts",
+     "LINE09": "- MeanWind 1-3kmAGL: 30.8 kts",
+     "LINE10": "- MUCAPE: 3562 J/kg; MLCAPE: 3315 J/kg"
+    }
+   },
+   "properties": {
+    "MUCAPE": "3562",
+    "MLCAPE": "3315",
+    "MLCIN": "-58",
+    "EBSHEAR": "47.2",
+    "SRH01KM": "274",
+    "MEANWIND_1-3kmAGL": "30.8",
+    "MESH": "1.72",
+    "VIL_DENSITY": "3.66",
+    "FLASH_RATE": "44",
+    "FLASH_DENSITY": "0.38",
+    "MAXLLAZ": "0.005",
+    "P98LLAZ": "0.003",
+    "P98MLAZ": "0.005",
+    "MAXRC_EMISS": "N/A",
+    "MAXRC_ICECF": "N/A",
+    "WETBULB_0C_HGT": "10.7",
+    "PWAT": "1.7",
+    "CAPE_M10M30": "824",
+    "LJA": "0.0",
+    "SIZE": "946",
+    "AVG_BEAM_HGT": "3.91 kft / 1.19 km",
+    "MOTION_EAST": "10.52",
+    "MOTION_SOUTH": "-6.888",
+    "PS": "99",
+    "ID": "200066"
+   }
+  }
+ ]
+}
