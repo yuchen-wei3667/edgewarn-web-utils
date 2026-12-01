@@ -279,3 +279,37 @@ export type {
 } from './areaStats.ts';
 export { modelCatalogItems } from './catalogItems.ts';
 export type { ModelCatalogData } from './catalogItems.ts';
+
+// HREF ensemble products on NOMADS
+export {
+    HREF_BASE_URL,
+    HREF_PRODUCTS,
+    HREF_DOMAINS,
+    HREF_MAX_STEP,
+    HREF_SOURCE,
+    hrefDayUrl,
+    hrefFileName,
+    hrefFileUrl,
+    hrefIdxUrl,
+    hrefInitMs,
+    parseHrefDays,
+    parseHrefFiles,
+    hrefRunsOf,
+    listHrefDays,
+    listHrefFiles,
+    listHrefRuns,
+    fetchHrefInventory,
+    findHrefMessage,
+    fetchHrefMessage,
+    fetchHrefField,
+} from './href.ts';
+export type {
+    HrefProduct,
+    HrefDomain,
+    HrefFileKey,
+    HrefFile,
+    HrefRun,
+    HrefOptions,
+    HrefMessageMatch,
+    HrefField,
+} from './href.ts';

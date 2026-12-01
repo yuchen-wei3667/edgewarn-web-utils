@@ -7,7 +7,8 @@ import type { SourceHealthPolicy } from '../time/source-health.ts';
  * in their own configs (`/models`).
  */
 
-export type DataSourceKind = 'radar' | 'satellite' | 'mrms' | 'obs' | 'products' | 'climate' | 'aviation';
+export type DataSourceKind =
+    'radar' | 'satellite' | 'mrms' | 'obs' | 'products' | 'climate' | 'aviation' | 'model';
 
 /**
  * How a source's times are found: `daily` and `hourly` list a bucket one UTC day or hour at a time;
