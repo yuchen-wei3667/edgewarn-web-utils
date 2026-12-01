@@ -26,6 +26,13 @@ test('GFS object URLs have no .grib2 suffix and pad the forecast hour to three d
     assert.equal(modelFileUrl(gfs, at, 'pgrb', 123), 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20261025/12/atmos/gfs.t12z.pgrb2.0p25.f123');
 });
 
+test('GFS runs before the 22 Mar 2021 12z cycle read the flat layout the bucket keeps for them', () => {
+    const url = (d, h) => modelFileUrl(gfs, Date.UTC(2021, 2, d, h), 'pgrb', 0);
+    assert.equal(url(22, 6), 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20210322/06/gfs.t06z.pgrb2.0p25.f000');
+    assert.equal(url(22, 12), 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20210322/12/atmos/gfs.t12z.pgrb2.0p25.f000');
+    assert.equal(url(1, 0).includes('/atmos/'), false);
+});
+
 test('a GFS run is hourly to 120 h and every 3 hours to 384 h: 121 + 88 steps', () => {
     const steps = gfs.stepsFor(12);
     assert.equal(steps.length, 121 + 88);

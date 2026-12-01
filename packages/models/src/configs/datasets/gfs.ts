@@ -36,6 +36,14 @@ const NO_DEWPOINT = Object.values(PRESSURE_LEVEL_FIELDS).map((level) => level.dp
  * pressure-level fields. Hourly to 120 h, then every 3 hours to 384 h. Viewer-only: it is a global model
  * the interactive map has no use for.
  */
+/**
+ * GFS v16 moved the run's files into `atmos/` from the 22 Mar 2021 12z cycle; the bucket's older runs
+ * (from 1 Jan 2021) sit directly under the cycle directory.
+ */
+const GFS_ATMOS_DIR_FROM = '2021032212';
+const gfsAtmosDir = (date: string, cycle: number) =>
+    `${date}${pad(cycle, 2)}` >= GFS_ATMOS_DIR_FROM ? 'atmos/' : '';
+
 export const gfs = defineDataset({
     id: 'gfs',
     label: 'GFS',
@@ -55,7 +63,7 @@ export const gfs = defineDataset({
         pgrb: {
             serves: ['sfc', 'prs'],
             url: ({ date, cycle, step }) =>
-                `gfs.${date}/${pad(cycle, 2)}/atmos/gfs.t${pad(cycle, 2)}z.pgrb2.0p25.f${pad(step, 3)}`,
+                `gfs.${date}/${pad(cycle, 2)}/${gfsAtmosDir(date, cycle)}gfs.t${pad(cycle, 2)}z.pgrb2.0p25.f${pad(step, 3)}`,
         },
     },
     gate: ['pgrb'],

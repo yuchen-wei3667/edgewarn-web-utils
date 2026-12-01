@@ -13,6 +13,7 @@ releases are published from git tags (see the release section in
 - Add snapping to `/time`: `snapToFrame` returns the frame a layer shows for the clock, its index and its offset (`nearest`, `before` or `after`, with an optional `maxOffsetMs`); `snapAll` snaps every source to one clock; `formatSnapOffset` labels the offset (`-4 min`, `+1 h 05 min`).
 - Add source health records to `/time`: `SourceHealth` keeps a feed's newest good time and last failure; `recordListingSuccess`, `recordListingFailure` and `recordFrames` update it, and `readSourceHealth` reads it against a cadence and publication delay as `ok`, `late`, `stale`, `empty`, `failing` or `unknown`.
 - Add registry entries for sources outside `/models`: `DataSourceEntry` in `/net` (origin, archive start and end, CORS check date, listing kind, cadence and latency) with `archiveCovers`, `isCorsReadable`, `healthPolicyFor` and `validateDataSources`; `OBS_SOURCES` (AWC METAR, ISD, IEM ASOS) in `/net`, `NEXRAD_SOURCES` in `/nexrad/feed`, `MRMS_SOURCE` in `/mrms`, and `GOES_SATELLITES` with `goesSatellitesOn` and `goesSatelliteFor` (which satellite held East or West on a date) in `/goes/feed`.
+- Fix `/models` GFS object URLs for archived runs before the 22 Mar 2021 12z cycle, which the bucket keeps directly under the cycle directory instead of `atmos/`.
 
 ## 2026.11.22-alpha.1
 
