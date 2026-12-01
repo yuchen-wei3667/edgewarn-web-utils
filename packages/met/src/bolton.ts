@@ -13,6 +13,16 @@ export function saturationVapourPressure(tC: number): number {
 }
 
 /**
+ * Relative humidity in percent with respect to water from °C temperature and dewpoint: e_s(Td) / e_s(T), capped at
+ * 100 because a dewpoint above the temperature in a model or observed profile is rounding, not supersaturation.
+ * NaN when either is missing. The sounding plate and the time-height section both read this one definition.
+ */
+export function relativeHumidity(tC: number, tdC: number): number {
+    if (!Number.isFinite(tC) || !Number.isFinite(tdC)) return Number.NaN;
+    return Math.min(100, (100 * saturationVapourPressure(tdC)) / saturationVapourPressure(tC));
+}
+
+/**
  * Dewpoint in °C from °C temperature and percent relative humidity: eq. 10 inverted at e = RH · e_s(T). NaN for a
  * humidity that is missing or not above zero, because the dewpoint of dry air is undefined (not -infinity).
  */

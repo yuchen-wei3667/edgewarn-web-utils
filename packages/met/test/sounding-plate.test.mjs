@@ -50,3 +50,12 @@ test('the growth zone needs a profile that reaches -17 C, and a dry cold column 
     assert.ok(zone && zone.depthFt > 0 && zone.topFtMsl > zone.baseFtMsl);
     assert.ok(['Snow', 'Freezing rain', 'Rain', 'None'].includes(precipitationPanel(col).bestGuess));
 });
+
+test('a dewpoint above the temperature reads as saturated, not supersaturated, in the growth zone mean', () => {
+    const p = LEVELS;
+    const t = p.map((_, i) => 5 - i * 2.2);
+    // Rounding in a model column can put the dewpoint a little above the temperature.
+    const zone = dendriticGrowthZone(mkCol(p, t, t.map((x) => x + 0.5)));
+    assert.ok(zone);
+    assert.equal(zone.meanRh, 100);
+});
