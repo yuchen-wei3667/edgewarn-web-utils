@@ -35,7 +35,8 @@ const smooth = { ...stepped, name: 'Smooth', type: 'Smooth', interpolate: true, 
 test('exports the documented runtime names', () => {
     assert.deepEqual(Object.keys(c).sort(), [
         'colormapStops', 'createColormapTextureData', 'extractColormaps', 'findColormapByKey', 'formatLegendValue',
-        'getColormapTicks', 'isValidRgb', 'mapValueToRgba', 'normalizeColormapKey', 'thinColormapTicks',
+        'getColormapTicks', 'isValidRgb', 'mapValueToRgba', 'normalizeColormapKey', 'palColorAt', 'palTableValue',
+        'palToColormap', 'parsePal', 'thinColormapTicks',
     ]);
 });
 
