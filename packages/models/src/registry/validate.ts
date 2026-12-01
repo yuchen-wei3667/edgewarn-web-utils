@@ -172,6 +172,8 @@ export function validateConfigs(
             bad(c, 'about.attribution is required when the provider is not NOAA or the data is derived');
         if (!isPastDate(c.access.corsVerifiedOn))
             bad(c, `access.corsVerifiedOn "${c.access.corsVerifiedOn}" is not a YYYY-MM-DD date in the past`);
+        if (c.access.archiveStart !== undefined && !isPastDate(c.access.archiveStart))
+            bad(c, `access.archiveStart "${c.access.archiveStart}" is not a YYYY-MM-DD date in the past`);
         if (!APPROVED_DATA_ORIGINS.includes(c.bucket))
             bad(c, `bucket ${c.bucket} is not in APPROVED_DATA_ORIGINS (src/configs/shared.ts)`);
         if (!c.surfaces.length) bad(c, 'surfaces is empty, so the model is offered nowhere');

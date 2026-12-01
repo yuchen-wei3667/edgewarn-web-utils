@@ -61,7 +61,7 @@ export const hrrr = defineDataset({
     shortLabel: 'HRRR',
     docs: { runs: 'Every hour', length: '18 hours, 48 hours at 00, 06, 12 and 18 UTC' },
     about: { provider: 'NOAA', category: 'convection-allowing' },
-    access: { corsVerifiedOn: '2026-10-26' },
+    access: { corsVerifiedOn: '2026-10-26', archiveStart: '2014-07-30' },
     surfaces: ['map', 'viewer'],
     pointSeries: HRRR_POINT_SERIES,
     profiles: {
