@@ -16,6 +16,7 @@ releases are published from git tags (see the release section in
 - Fix `/models` GFS object URLs for archived runs before the 22 Mar 2021 12z cycle, which the bucket keeps directly under the cycle directory instead of `atmos/`.
 - Add model runs for any archived date to `/models`: `access.archiveStart` on datasets (HRRR from 30 Jul 2014, GFS from 1 Jan 2021), `modelArchiveCovers`, `cycleInitsBetween` and `cycleInitsOnDay` (no requests), `listRunsBetween` (published steps per run, probed a few at a time), `modelRunTimeListing`, and `snapRunStep` with `formatRunStep`, which pick the run and step that show a valid time and label it `F03 from 12Z`.
 - Add GOES archive listings to `/goes/feed`: `listGoesArchive` and `goesArchiveTimeListing` list a band from the satellite that held East or West on each UTC day (GOES-16, 17, 18 or 19) in whatever scan mode it used (`GOES_ANY_SCAN_MODE`, for GOES-16's mode 3 before April 2019); frames carry their satellite and bucket (`goesArchiveUrl`).
+- `/nexrad/feed` lists Level II archive days before mid-2016: `parseArchiveKey` accepts the archive's gzip keys (`_V06.gz`, `_V03.gz`, unversioned `.gz` before 2008), and `ArchiveObject` gains `archiveVersion` and `gzip` so a reader knows to gunzip and which volumes may hold message type 1 records. `Level3Object` is now its own interface.
 
 ## 2026.11.22-alpha.1
 

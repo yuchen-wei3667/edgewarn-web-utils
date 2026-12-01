@@ -16,13 +16,21 @@ export interface NexradListingOptions {
 
 type ListedObject = S3Object;
 
-export interface ArchiveObject extends ListedObject {
+export interface Level3Object extends ListedObject {
     site: string;
     /** Volume start as `YYYYMMDD-HHMMSS`. */
     timestamp: string;
 }
 
-export type Level3Object = ArchiveObject;
+export interface ArchiveObject extends Level3Object {
+    /**
+     * Archive II version from the key (`06` in `_V06`), or null for keys without one: those predate the 2008
+     * build and may hold message type 1 records, which the Level II decoder does not read.
+     */
+    archiveVersion: string | null;
+    /** The whole file is gzip-compressed (`.gz`, the archive's form before mid-2016): gunzip it before decoding. */
+    gzip: boolean;
+}
 
 export interface ChunkObject extends ListedObject {
     site: string;
@@ -33,15 +41,19 @@ export interface ChunkObject extends ListedObject {
     marker: 'S' | 'I' | 'E';
 }
 
-const ARCHIVE_KEY = /^(\d{4})\/(\d{2})\/(\d{2})\/([A-Z0-9]{4})\/\4(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_V0\d$/;
+const ARCHIVE_KEY = /^(\d{4})\/(\d{2})\/(\d{2})\/([A-Z0-9]{4})\/\4(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_V(\d{2}))?(\.gz)?$/;
 
-/** `YYYY/MM/DD/SITE/SITEYYYYMMDD_HHMMSS_V06`. The `_MDM` metadata objects and anything else are null. */
-export function parseArchiveKey(key: string): { site: string; timestamp: string } | null {
+/**
+ * `YYYY/MM/DD/SITE/SITEYYYYMMDD_HHMMSS_V06`, and the archive's older forms: `_V03.gz`, `_V06.gz`, and
+ * unversioned `SITEYYYYMMDD_HHMMSS.gz` before 2008. The `_MDM` metadata objects and anything else are null.
+ */
+export function parseArchiveKey(key: string): { site: string; timestamp: string; archiveVersion: string | null; gzip: boolean } | null {
     const m = ARCHIVE_KEY.exec(key);
     if (!m) return null;
-    const [, y, mo, d, site, y2, mo2, d2, hh, mm, ss] = m;
+    const [, y, mo, d, site, y2, mo2, d2, hh, mm, ss, version, gz] = m;
     if (y !== y2 || mo !== mo2 || d !== d2) return null;
-    return { site, timestamp: `${y}${mo}${d}-${hh}${mm}${ss}` };
+    if (!version && !gz) return null;
+    return { site, timestamp: `${y}${mo}${d}-${hh}${mm}${ss}`, archiveVersion: version ?? null, gzip: !!gz };
 }
 
 const CHUNK_KEY = /^([A-Z0-9]{4})\/(\d{1,3})\/(\d{8}-\d{6})-(\d{3})-([SIE])$/;
