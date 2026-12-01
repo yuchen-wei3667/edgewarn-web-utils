@@ -65,7 +65,12 @@ export {
     COCORAHS_ENDPOINT,
 } from './clients/reports.ts';
 export type { ReportsConfig, FetchLSRParams, LSRBounds } from './clients/reports.ts';
-export { metarHourTimestamps, metarStampToIso, conusStationIds, latestMetarEntries } from './clients/metar.ts';
+export {
+    metarHourTimestamps,
+    metarStampToIso,
+    conusStationIds,
+    latestMetarEntries,
+} from './clients/metar.ts';
 export type { AwcMetarRow } from './clients/metar.ts';
 export {
     OpenMeteoClient,
@@ -75,7 +80,12 @@ export {
     OPEN_METEO_RETENTION_MS,
     OPEN_METEO_FORECAST_URL,
 } from './clients/open-meteo.ts';
-export type { OpenMeteoConfig, ForecastStorage, OpenMeteoHour, OpenMeteoHourlyForecast } from './clients/open-meteo.ts';
+export type {
+    OpenMeteoConfig,
+    ForecastStorage,
+    OpenMeteoHour,
+    OpenMeteoHourlyForecast,
+} from './clients/open-meteo.ts';
 export {
     NHCClient,
     createNHCClient,
@@ -108,3 +118,12 @@ export type {
     SPCWatchSourceUrls,
     SPCWatchDetails,
 } from './clients/types.ts';
+export {
+    OBS_SOURCES,
+    dayToMs,
+    archiveCovers,
+    isCorsReadable,
+    healthPolicyFor,
+    validateDataSources,
+} from './data-sources.ts';
+export type { DataSourceEntry, DataSourceKind, DataSourceListing } from './data-sources.ts';

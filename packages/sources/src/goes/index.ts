@@ -50,3 +50,5 @@ export {
 } from './tiles.ts';
 export type { GoesTileKey, LonLatBounds, TexMap, GoesDraw } from './tiles.ts';
 export { GOES_MAX_LISTING_HOURS, goesTimeListing } from './time-listing.ts';
+export { GOES_SATELLITES, goesSatellitesOn, goesSatelliteFor } from './registry.ts';
+export type { GoesSatelliteEntry } from './registry.ts';

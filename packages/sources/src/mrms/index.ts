@@ -70,3 +70,4 @@ export { sampleLevel, profileColumns, sampleProfile, verticalValue, sampleColumn
 export { GzCache, MrmsHttpError } from './gz-cache.ts';
 export type { GzCacheOptions, OpenedSource } from './gz-cache.ts';
 export { mrmsTimeListing } from './time-listing.ts';
+export { MRMS_SOURCE } from './registry.ts';

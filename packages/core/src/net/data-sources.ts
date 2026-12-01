@@ -1,0 +1,163 @@
+import type { SourceHealthPolicy } from '../time/source-health.ts';
+
+/**
+ * Registry entries for the data sources outside the model registry: radar, satellite, MRMS and
+ * observations. One entry says where a source lives, how far back it goes, whether a browser can
+ * read it directly, how it is listed and how often it updates. Model datasets carry the same facts
+ * in their own configs (`/models`).
+ */
+
+export type DataSourceKind = 'radar' | 'satellite' | 'mrms' | 'obs' | 'products' | 'climate';
+
+/**
+ * How a source's times are found: `daily` and `hourly` list a bucket one UTC day or hour at a time;
+ * `ring` is a rolling buffer with no history (the NEXRAD chunk bucket); `query` is an API asked by
+ * time range; `file` is one object per station or period read whole.
+ */
+export type DataSourceListing = 'daily' | 'hourly' | 'ring' | 'query' | 'file';
+
+export interface DataSourceEntry {
+    /** Stable id: `nexrad-l2`, `goes-18`, `mrms`, `isd`... */
+    id: string;
+    label: string;
+    kind: DataSourceKind;
+    provider: string;
+    /** Base URL the package reads (a bucket or an API root). */
+    origin: string;
+    /** False for a live-only source that keeps no past data (the NEXRAD chunk ring). */
+    history: boolean;
+    /** First UTC day with data, `YYYY-MM-DD`; null when it varies by station or is not known. */
+    archiveStart: string | null;
+    /** Last UTC day with data, `YYYY-MM-DD`; null while the source is still published. */
+    archiveEnd: string | null;
+    /**
+     * `YYYY-MM-DD` a cross-origin request to `origin` last came back with `Access-Control-Allow-Origin`;
+     * null when it has not been checked or does not pass, so the host reads it through a proxy.
+     */
+    corsVerifiedOn: string | null;
+    listing: DataSourceListing;
+    /** Typical time between frames. */
+    cadenceMs: number;
+    /** Typical delay from a frame's valid time to its arrival at `origin`. */
+    latencyMs: number;
+    /** Credit line for a sources panel. */
+    attribution: string;
+}
+
+const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** Epoch ms of a `YYYY-MM-DD` day, or NaN. */
+export function dayToMs(day: string): number {
+    const m = DATE.exec(day);
+    if (!m) return Number.NaN;
+    const ms = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    return new Date(ms).toISOString().slice(0, 10) === day ? ms : Number.NaN;
+}
+
+/**
+ * False when the entry rules out data for the UTC day holding `timeMs`: a source without history, or
+ * a day outside its archive. True otherwise, including a source whose start varies by station.
+ */
+export function archiveCovers(
+    entry: Pick<DataSourceEntry, 'history' | 'archiveStart' | 'archiveEnd'>,
+    timeMs: number,
+): boolean {
+    if (!entry.history || !Number.isFinite(timeMs)) return false;
+    if (entry.archiveStart !== null && timeMs < dayToMs(entry.archiveStart)) return false;
+    return entry.archiveEnd === null || timeMs < dayToMs(entry.archiveEnd) + 86_400_000;
+}
+
+/** True when a browser can read the source without a proxy. */
+export const isCorsReadable = (entry: Pick<DataSourceEntry, 'corsVerifiedOn'>): boolean =>
+    entry.corsVerifiedOn !== null;
+
+/** The health policy a source's cadence and latency imply (see `readSourceHealth` in `/time`). */
+export function healthPolicyFor(entry: Pick<DataSourceEntry, 'cadenceMs' | 'latencyMs'>): SourceHealthPolicy {
+    return { cadenceMs: entry.cadenceMs, latencyMs: entry.latencyMs };
+}
+
+/**
+ * Problems with a list of entries: duplicate ids, malformed or reversed dates, a CORS date in the
+ * future of `todayMs`, non-positive cadence. Empty when the list is sound.
+ */
+export function validateDataSources(entries: readonly DataSourceEntry[], todayMs = Date.now()): string[] {
+    const problems: string[] = [];
+    const seen = new Set<string>();
+    for (const e of entries) {
+        if (seen.has(e.id)) problems.push(`${e.id}: duplicate id`);
+        seen.add(e.id);
+        for (const key of ['archiveStart', 'archiveEnd', 'corsVerifiedOn'] as const) {
+            const v = e[key];
+            if (v !== null && Number.isNaN(dayToMs(v)))
+                problems.push(`${e.id}: ${key} is not a YYYY-MM-DD day`);
+        }
+        if (!e.history && (e.archiveStart !== null || e.archiveEnd !== null)) {
+            problems.push(`${e.id}: a source without history has no archive dates`);
+        }
+        if (e.archiveStart && e.archiveEnd && dayToMs(e.archiveEnd) < dayToMs(e.archiveStart)) {
+            problems.push(`${e.id}: archive ends before it starts`);
+        }
+        if (e.corsVerifiedOn && dayToMs(e.corsVerifiedOn) > todayMs)
+            problems.push(`${e.id}: CORS check is dated in the future`);
+        if (!(e.cadenceMs > 0)) problems.push(`${e.id}: cadence must be positive`);
+        if (!(e.latencyMs >= 0)) problems.push(`${e.id}: latency must not be negative`);
+        if (!/^https:\/\//.test(e.origin)) problems.push(`${e.id}: origin must be https`);
+    }
+    return problems;
+}
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+
+/**
+ * Surface observations. AWC's METAR API serves recent reports only; ISD (NCEI Global Hourly) keeps the
+ * long record as one CSV per station-year; IEM serves ASOS/AWOS archives by query, each station from
+ * its own start. AWC and IEM were not checked for CORS, so they read through a proxy until they are.
+ */
+export const OBS_SOURCES: readonly DataSourceEntry[] = [
+    {
+        id: 'awc-metar',
+        label: 'METAR (Aviation Weather Center)',
+        kind: 'obs',
+        provider: 'NOAA Aviation Weather Center',
+        origin: 'https://aviationweather.gov/api/data',
+        history: false,
+        archiveStart: null,
+        archiveEnd: null,
+        corsVerifiedOn: null,
+        listing: 'query',
+        cadenceMs: HOUR,
+        latencyMs: 10 * MIN,
+        attribution: 'NOAA Aviation Weather Center',
+    },
+    {
+        id: 'isd',
+        label: 'ISD / Global Hourly',
+        kind: 'obs',
+        provider: 'NOAA NCEI',
+        origin: 'https://noaa-global-hourly-pds.s3.amazonaws.com',
+        history: true,
+        archiveStart: '1901-01-01',
+        archiveEnd: null,
+        corsVerifiedOn: '2026-12-01',
+        listing: 'file',
+        cadenceMs: HOUR,
+        latencyMs: 2 * 24 * HOUR,
+        attribution: 'NOAA NCEI Integrated Surface Database',
+    },
+    {
+        id: 'iem-asos',
+        label: 'IEM ASOS/AWOS',
+        kind: 'obs',
+        provider: 'Iowa Environmental Mesonet',
+        origin: 'https://mesonet.agron.iastate.edu',
+        history: true,
+        archiveStart: null,
+        archiveEnd: null,
+        corsVerifiedOn: null,
+        listing: 'query',
+        cadenceMs: HOUR,
+        latencyMs: 15 * MIN,
+        attribution: 'Iowa Environmental Mesonet, Iowa State University',
+    },
+];
