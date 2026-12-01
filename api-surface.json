@@ -961,6 +961,7 @@
     "stepMemberId",
     "stormFromKey",
     "stormPathId",
+    "streamlines",
     "thresholdKey",
     "tileTexels",
     "validateConfigs",
