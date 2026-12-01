@@ -19,6 +19,7 @@ releases are published from git tags (see the release section in
 - `/nexrad/feed` lists Level II archive days before mid-2016: `parseArchiveKey` accepts the archive's gzip keys (`_V06.gz`, `_V03.gz`, unversioned `.gz` before 2008), and `ArchiveObject` gains `archiveVersion` and `gzip` so a reader knows to gunzip and which volumes may hold message type 1 records. `Level3Object` is now its own interface.
 models: NAM 12 km (grid 218) from its archive, 16 Sep 2021 to its last run at 06 UTC on 3 Nov 2026. `access.archiveEnd` marks a model that is no longer published, and the run listings stop at it.
 models: URMA 2.5 km hourly analysis (temperature, dewpoint, 10 m wind and gust, visibility, ceiling, cloud cover), indexed from 17 Apr 2024, in a new Analysis group. A dataset whose only step is 0 may reuse one object path for every step.
+models: NDFD grids from `noaa-ndfd-pds` (archive from 16 Apr 2020): issuance listings by element, region and day range, a bundle index from bytes in hand or from one small range read per message, and the message valid at a clock time. Covers temperature, dewpoint, highs and lows, humidity, sky cover, wind, gust, amount and 12-hour chance of precipitation.
 
 ## 2026.11.22-alpha.1
 
