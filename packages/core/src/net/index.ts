@@ -206,6 +206,26 @@ export {
 } from './clients/ndbc.ts';
 export type { NdbcConfig, NdbcStation, BuoyOb } from './clients/ndbc.ts';
 export {
+    CPC_BASE_URL,
+    PSL_BASE_URL,
+    CLIMATE_INDICES,
+    climateIndexUrl,
+    parseOni,
+    parseMonthlyIndex,
+    parsePslTable,
+    parseClimateIndex,
+    fetchClimateIndex,
+    climateIndexAt,
+} from './clients/climate-indices.ts';
+export type {
+    ClimateIndexId,
+    ClimateIndexFormat,
+    ClimateIndexInfo,
+    ClimateIndexValue,
+    ClimateIndexSeries,
+    ClimateIndexConfig,
+} from './clients/climate-indices.ts';
+export {
     NORMALS_BUCKET_URL,
     normalsUrl,
     parseNormalsCsv,
