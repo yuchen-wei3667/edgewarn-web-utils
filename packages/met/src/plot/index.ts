@@ -60,3 +60,23 @@ export type {
 } from './hodograph.ts';
 export { relativeHumidity, buildTimeHeight } from './time-height.ts';
 export type { TimeHeightGrid } from './time-height.ts';
+export {
+    STATION_PLOT_SLOTS,
+    STATION_PLOT_WEATHER_OFFSET,
+    codedPressure,
+    visibilityText,
+    presentWeatherCode,
+    stationPlotModel,
+    barbGeometry,
+    thinStationPlots,
+} from './station-plot.ts';
+export type {
+    StationPlotObs,
+    StationPlotSlot,
+    StationPlotText,
+    StationPlotModel,
+    StationPlotOptions,
+    BarbGeometry,
+    BarbGeometryOptions,
+    PlotPlacement,
+} from './station-plot.ts';
