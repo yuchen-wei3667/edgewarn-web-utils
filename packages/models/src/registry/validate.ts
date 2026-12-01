@@ -174,6 +174,10 @@ export function validateConfigs(
             bad(c, `access.corsVerifiedOn "${c.access.corsVerifiedOn}" is not a YYYY-MM-DD date in the past`);
         if (c.access.archiveStart !== undefined && !isPastDate(c.access.archiveStart))
             bad(c, `access.archiveStart "${c.access.archiveStart}" is not a YYYY-MM-DD date in the past`);
+        if (c.access.archiveEnd !== undefined && !isPastDate(c.access.archiveEnd))
+            bad(c, `access.archiveEnd "${c.access.archiveEnd}" is not a YYYY-MM-DD date in the past`);
+        if (c.access.archiveStart && c.access.archiveEnd && c.access.archiveEnd < c.access.archiveStart)
+            bad(c, 'access.archiveEnd is before access.archiveStart');
         if (!APPROVED_DATA_ORIGINS.includes(c.bucket))
             bad(c, `bucket ${c.bucket} is not in APPROVED_DATA_ORIGINS (src/configs/shared.ts)`);
         if (!c.surfaces.length) bad(c, 'surfaces is empty, so the model is offered nowhere');
