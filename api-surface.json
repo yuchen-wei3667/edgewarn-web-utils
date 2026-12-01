@@ -488,6 +488,7 @@
     "volumeLevels"
   ],
   "./goes/feed": [
+    "GOES_ANY_SCAN_MODE",
     "GOES_BUCKET_URL",
     "GOES_CACHE_RETENTION_MS",
     "GOES_MAX_LISTING_HOURS",
@@ -509,6 +510,9 @@
     "fetchRange",
     "fileStem",
     "footprintIntersectsView",
+    "goesArchiveOptions",
+    "goesArchiveTimeListing",
+    "goesArchiveUrl",
     "goesSatelliteFor",
     "goesSatellitesOn",
     "goesTimeListing",
@@ -517,6 +521,7 @@
     "hourPrefix",
     "hoursBetween",
     "levelForView",
+    "listGoesArchive",
     "listNewFrames",
     "listScans",
     "mercatorX",

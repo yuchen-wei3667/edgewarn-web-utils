@@ -82,8 +82,18 @@ export function hourPrefix(product: string, date: Date): string {
     return `${product}/${date.getUTCFullYear()}/${String(doy).padStart(3, '0')}/${String(date.getUTCHours()).padStart(2, '0')}/`;
 }
 
-/** File-name stem for a band file (`OR_ABI-L2-CMIPC-M6C13_G19_`) or an all-band file (`…MCMIPC-M6_G19_`). */
+/**
+ * Scan mode that matches any mode: archives switch modes (GOES-16 scanned in mode 3 until April 2019), so a
+ * listing with it lists the whole product hour and keeps the band's files whatever their mode.
+ */
+export const GOES_ANY_SCAN_MODE = '*';
+
+/**
+ * File-name stem for a band file (`OR_ABI-L2-CMIPC-M6C13_G19_`) or an all-band file (`…MCMIPC-M6_G19_`). With
+ * {@link GOES_ANY_SCAN_MODE} it stops at the mode (`OR_ABI-L2-CMIPC-M`), the longest prefix every mode shares.
+ */
 export function fileStem(stem: string, channel: string | null, mode = GOES_SCAN_MODE, satellite = GOES_SATELLITE): string {
+    if (mode === GOES_ANY_SCAN_MODE) return `OR_ABI-L2-${stem}-M`;
     return `OR_ABI-L2-${stem}-M${mode}${channel ?? ''}_${satellite}_`;
 }
 
