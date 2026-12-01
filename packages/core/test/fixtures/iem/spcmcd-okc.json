@@ -1,0 +1,33 @@
+{
+    "mcds": [
+        {
+            "spcurl": "https://www.spc.noaa.gov/products/md/2024/md0512.html",
+            "year": 2024,
+            "utc_issue": "2024-04-28T01:41:00Z",
+            "utc_expire": "2024-04-28T03:15:00Z",
+            "product_num": 512,
+            "product_id": "202404280141-KWNS-ACUS11-SWOMCD",
+            "product_href": "/p.php?pid=202404280141-KWNS-ACUS11-SWOMCD",
+            "concerning": "Tornado Watch 160...",
+            "watch_confidence": null,
+            "most_prob_tornado": "95-135 MPH",
+            "most_prob_hail": "1.5-2.5 IN",
+            "most_prob_gust": "None"
+        },
+        {
+            "spcurl": "https://www.spc.noaa.gov/products/md/2024/md0498.html",
+            "year": "2024",
+            "utc_issue": "2024-04-27 19:05",
+            "utc_expire": "2024-04-27 20:00",
+            "product_num": "498",
+            "product_id": "x",
+            "product_href": null,
+            "concerning": "Severe potential...Tornado Watch likely",
+            "watch_confidence": 80,
+            "most_prob_tornado": null,
+            "most_prob_hail": null,
+            "most_prob_gust": null
+        },
+        { "year": 2024 }
+    ]
+}
