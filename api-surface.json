@@ -26,16 +26,22 @@
     "toRad"
   ],
   "./time": [
+    "DAY_MS",
+    "dailyTimeListing",
     "findClosestTimestamp",
     "formatDateUTC",
     "formatExpiresIn",
     "formatTimeLabel",
     "framesForTimeline",
+    "framesInRange",
     "msToTimestamp",
     "nearestFrameWindow",
+    "normalizeFrames",
     "parseTimestampUTC",
     "roundTimestampToHour",
-    "timestampToMs"
+    "staticTimeListing",
+    "timestampToMs",
+    "utcDaysInRange"
   ],
   "./net": [
     "AVAILABLE_OUTLOOK_TYPES",
@@ -442,6 +448,7 @@
     "loadOrder",
     "milesOf",
     "mrmsKey",
+    "mrmsTimeListing",
     "mrmsUrl",
     "neededRect",
     "paddedRect",
@@ -468,6 +475,7 @@
   "./goes/feed": [
     "GOES_BUCKET_URL",
     "GOES_CACHE_RETENTION_MS",
+    "GOES_MAX_LISTING_HOURS",
     "GOES_MAX_ZENITH_DEG",
     "GOES_MESH_CELL",
     "GOES_SATELLITE",
@@ -485,6 +493,7 @@
     "fetchRange",
     "fileStem",
     "footprintIntersectsView",
+    "goesTimeListing",
     "goesUrl",
     "gridFootprint",
     "hourPrefix",
@@ -535,6 +544,8 @@
     "mergeVolumes",
     "msToTimestamp",
     "nearestVolume",
+    "nexradArchiveTimeListing",
+    "nexradLevel3TimeListing",
     "nextRingId",
     "parseArchiveKey",
     "parseChunkKey",

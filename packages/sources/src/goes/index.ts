@@ -49,3 +49,4 @@ export {
     ringCentre,
 } from './tiles.ts';
 export type { GoesTileKey, LonLatBounds, TexMap, GoesDraw } from './tiles.ts';
+export { GOES_MAX_LISTING_HOURS, goesTimeListing } from './time-listing.ts';
