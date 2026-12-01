@@ -11,6 +11,7 @@ releases are published from git tags (see the release section in
 - Fix `/met` sounding plate relative humidity: the dendritic growth zone mean and the precipitation panel's saturated-top test now cap RH at 100% and skip missing levels, the same `relativeHumidity` the `/met/plot` time-height section uses.
 - Add one time listing shape to `/time`: `TimeListing`, `TimeFrame`, `TimeRange`, `dailyTimeListing`, `staticTimeListing`, `utcDaysInRange` (refuses reversed or oversized ranges), `normalizeFrames` and `framesInRange`. `/nexrad/feed` (`nexradArchiveTimeListing`, `nexradLevel3TimeListing`), `/mrms` (`mrmsTimeListing`) and `/goes/feed` (`goesTimeListing`, capped at `GOES_MAX_LISTING_HOURS`) wrap their existing listings in it.
 - Add snapping to `/time`: `snapToFrame` returns the frame a layer shows for the clock, its index and its offset (`nearest`, `before` or `after`, with an optional `maxOffsetMs`); `snapAll` snaps every source to one clock; `formatSnapOffset` labels the offset (`-4 min`, `+1 h 05 min`).
+- Add source health records to `/time`: `SourceHealth` keeps a feed's newest good time and last failure; `recordListingSuccess`, `recordListingFailure` and `recordFrames` update it, and `readSourceHealth` reads it against a cadence and publication delay as `ok`, `late`, `stale`, `empty`, `failing` or `unknown`.
 
 ## 2026.11.22-alpha.1
 
