@@ -112,7 +112,9 @@ const HOUR = 60 * MIN;
 /**
  * Surface observations. AWC's METAR API serves recent reports only; ISD (NCEI Global Hourly) keeps the
  * long record as one CSV per station-year; IEM serves ASOS/AWOS archives by query, each station from
- * its own start. AWC and IEM were not checked for CORS, so they read through a proxy until they are.
+ * its own start. NDBC serves buoys and coastal stations, the last 45 days in one file per station and
+ * older years in yearly files. AWC, IEM and NDBC were not checked for CORS, so they read through a proxy
+ * until they are.
  */
 export const OBS_SOURCES: readonly DataSourceEntry[] = [
     {
@@ -159,6 +161,21 @@ export const OBS_SOURCES: readonly DataSourceEntry[] = [
         cadenceMs: HOUR,
         latencyMs: 15 * MIN,
         attribution: 'Iowa Environmental Mesonet, Iowa State University',
+    },
+    {
+        id: 'ndbc',
+        label: 'NDBC buoys and coastal stations',
+        kind: 'obs',
+        provider: 'NOAA National Data Buoy Center',
+        origin: 'https://www.ndbc.noaa.gov',
+        history: true,
+        archiveStart: null,
+        archiveEnd: null,
+        corsVerifiedOn: null,
+        listing: 'file',
+        cadenceMs: HOUR,
+        latencyMs: 30 * MIN,
+        attribution: 'NOAA National Data Buoy Center',
     },
 ];
 
