@@ -28,6 +28,7 @@
   "./time": [
     "DAY_MS",
     "dailyTimeListing",
+    "emptySourceHealth",
     "findClosestTimestamp",
     "formatDateUTC",
     "formatExpiresIn",
@@ -39,6 +40,10 @@
     "nearestFrameWindow",
     "normalizeFrames",
     "parseTimestampUTC",
+    "readSourceHealth",
+    "recordFrames",
+    "recordListingFailure",
+    "recordListingSuccess",
     "roundTimestampToHour",
     "snapAll",
     "snapToFrame",
