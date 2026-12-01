@@ -84,6 +84,7 @@ export {
     MAX_ENUMERATED_RUNS,
     RUN_PROBE_CONCURRENCY,
     modelArchiveStartMs,
+    modelArchiveEndMs,
     modelArchiveCovers,
     cycleInitsBetween,
     cycleInitsOnDay,

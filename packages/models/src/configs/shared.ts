@@ -9,6 +9,7 @@ export const GEFS_BUCKET = 'https://noaa-gefs-pds.s3.amazonaws.com';
 export const HAFS_BUCKET = 'https://noaa-nws-hafs-pds.s3.amazonaws.com';
 export const RAP_BUCKET = 'https://noaa-rap-pds.s3.amazonaws.com';
 export const CFS_BUCKET = 'https://noaa-cfs-pds.s3.amazonaws.com';
+export const NAM_BUCKET = 'https://noaa-nam-pds.s3.amazonaws.com';
 /**
  * ECMWF's open-data mirror on Google Cloud Storage, laid out like the AWS and ECMWF ones. AWS's (`ecmwf-forecasts`)
  * answers 503 "Slow Down" for hours at a time, and a 503 carries no CORS headers, so a browser cannot tell it from
@@ -34,6 +35,7 @@ export const APPROVED_DATA_ORIGINS: readonly string[] = [
     HAFS_BUCKET,
     RAP_BUCKET,
     CFS_BUCKET,
+    NAM_BUCKET,
     ECMWF_BUCKET,
     OPEN_METEO_BUCKET,
     MET_OFFICE_BUCKET,

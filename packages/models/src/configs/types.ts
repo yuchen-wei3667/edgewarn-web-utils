@@ -393,6 +393,11 @@ export interface ModelAccess {
      * measured; the archive listings then do not rule out any date.
      */
     archiveStart?: string;
+    /**
+     * Last UTC day, `YYYY-MM-DD`, the host holds a run of a model that is no longer published. Absent while
+     * the model still runs.
+     */
+    archiveEnd?: string;
 }
 
 /**

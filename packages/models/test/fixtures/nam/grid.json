@@ -1,0 +1,6 @@
+{
+  "source": "https://noaa-nam-pds.s3.amazonaws.com/nam.20261102/nam.t12z.awphys06.tm00.grib2",
+  "measured": "2026-12-01",
+  "grid": { "projection": "lambert", "nx": 614, "ny": 428, "lat1": 12.19, "lon1": 226.541, "lov": 265, "latin1": 25, "latin2": 25, "dx": 12191, "dy": 12191, "scanMode": 64, "radiusM": 6371229 },
+  "drt": [3]
+}

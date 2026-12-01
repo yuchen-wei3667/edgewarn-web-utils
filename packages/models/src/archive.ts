@@ -15,23 +15,33 @@ export const RUN_PROBE_CONCURRENCY = 4;
 
 const DAY_MS = 86_400_000;
 
-/** Epoch ms of the dataset's first archived day, or null when it has not been recorded. */
-export function modelArchiveStartMs(dataset: ModelDataset): number | null {
-    const day = dataset.access.archiveStart;
+function utcDayMs(day: string | undefined): number | null {
     if (!day) return null;
     const [y, m, d] = day.split('-').map(Number);
     return Date.UTC(y, m - 1, d);
 }
 
+/** Epoch ms of the dataset's first archived day, or null when it has not been recorded. */
+export function modelArchiveStartMs(dataset: ModelDataset): number | null {
+    return utcDayMs(dataset.access.archiveStart);
+}
+
+/** Epoch ms of the end of a retired dataset's last archived day (exclusive), or null while it still runs. */
+export function modelArchiveEndMs(dataset: ModelDataset): number | null {
+    const last = utcDayMs(dataset.access.archiveEnd);
+    return last === null ? null : last + DAY_MS;
+}
+
 /** False when the dataset's archive rules out a run at `initMs`; true otherwise (also when its start is not recorded). */
 export function modelArchiveCovers(dataset: ModelDataset, initMs: number): boolean {
     const start = modelArchiveStartMs(dataset);
-    return Number.isFinite(initMs) && (start === null || initMs >= start);
+    const end = modelArchiveEndMs(dataset);
+    return Number.isFinite(initMs) && (start === null || initMs >= start) && (end === null || initMs < end);
 }
 
 /**
- * Init times of every cycle the dataset runs inside `[startMs, endMs]`, ascending, before its archive
- * start excluded. No requests. Throws when the range is reversed or holds more than `maxRuns` cycles.
+ * Init times of every cycle the dataset runs inside `[startMs, endMs]`, ascending, days outside its
+ * archive excluded. No requests. Throws when the range is reversed or holds more than `maxRuns` cycles.
  */
 export function cycleInitsBetween(
     dataset: ModelDataset,
@@ -43,7 +53,8 @@ export function cycleInitsBetween(
     if (endMs < startMs) throw new RangeError('Run range ends before it starts');
     const out: number[] = [];
     const archiveStart = modelArchiveStartMs(dataset) ?? -Infinity;
-    for (let t = Math.ceil(Math.max(startMs, archiveStart) / HOUR_MS) * HOUR_MS; t <= endMs; t += HOUR_MS) {
+    const last = Math.min(endMs, (modelArchiveEndMs(dataset) ?? Infinity) - 1);
+    for (let t = Math.ceil(Math.max(startMs, archiveStart) / HOUR_MS) * HOUR_MS; t <= last; t += HOUR_MS) {
         if (!dataset.cycleHours.includes(runCycle(t))) continue;
         if (out.length === maxRuns) throw new RangeError(`Run range holds more than ${maxRuns} cycles`);
         out.push(t);
