@@ -6,7 +6,7 @@ Versions are hand-bumped CalVer prereleases (`YYYY.MM.DD-alpha.N`); the
 releases are published from git tags (see the release section in
 `README.md`).
 
-## Unreleased
+## 2026.12.1-alpha.0
 
 - Fix `/met` sounding plate relative humidity: the dendritic growth zone mean and the precipitation panel's saturated-top test now cap RH at 100% and skip missing levels, the same `relativeHumidity` the `/met/plot` time-height section uses.
 - Add one time listing shape to `/time`: `TimeListing`, `TimeFrame`, `TimeRange`, `dailyTimeListing`, `staticTimeListing`, `utcDaysInRange` (refuses reversed or oversized ranges), `normalizeFrames` and `framesInRange`. `/nexrad/feed` (`nexradArchiveTimeListing`, `nexradLevel3TimeListing`), `/mrms` (`mrmsTimeListing`) and `/goes/feed` (`goesTimeListing`, capped at `GOES_MAX_LISTING_HOURS`) wrap their existing listings in it.
