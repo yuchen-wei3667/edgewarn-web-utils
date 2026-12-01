@@ -277,3 +277,5 @@ export type {
     Histogram,
     HistogramOptions,
 } from './areaStats.ts';
+export { modelCatalogItems } from './catalogItems.ts';
+export type { ModelCatalogData } from './catalogItems.ts';
