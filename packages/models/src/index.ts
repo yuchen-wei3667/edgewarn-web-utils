@@ -254,3 +254,11 @@ export type {
     NdfdMessage,
     NdfdRangeReader,
 } from './ndfd.ts';
+export {
+    longestLeadMinutes,
+    dprogdtInits,
+    dprogdtRunSet,
+    postageStampSet,
+    modelStampSet,
+} from './runSets.ts';
+export type { RunSetEntry, RunSetOptions, PostageStamp, PostageStampSet, ModelStamp } from './runSets.ts';
