@@ -1,7 +1,8 @@
 import { Memory } from '../../internal/memory.ts';
 /**
  * NEXRAD Level III digital radial products: super-resolution reflectivity (153, N0B..N3B) and velocity (154,
- * N0G..N3G), and the dual-pol ZDR (159, N0X..) and correlation coefficient (161, N0C..). All four hold one
+ * N0G..N3G), the dual-pol ZDR (159, N0X..) and correlation coefficient (161, N0C..), and the Terminal Doppler
+ * Weather Radar's reflectivity (180, TZ0..TZ2; 186, TZL long range) and velocity (182, TV0..TV2). All hold one
  * 8-bit code per gate in a radial data array (packet 16), so they decode into the same `CutField` as a Level II
  * cut: code 0 is below threshold, code 1 is range folded, the rest map to values with `(code - offset) / scale`.
  *
@@ -39,13 +40,15 @@ const WMO_LINE_END = '\r\r\n';
 const MS_PER_DAY = 86_400_000;
 const MS_PER_SECOND = 1000;
 const GATE_SPACING_M = 250;
+/** TDWR bins: 150 m for its 48 nm products, 300 m for the 225 nm long-range reflectivity. */
+const TDWR_GATE_SPACING_M: Readonly<Record<number, number>> = { 180: 150, 182: 150, 186: 300 };
 const RADIAL_PACKET = 16;
 /** Products whose levels are given as an integer minimum and increment (tenths) rather than a float scale and offset. */
-const THRESHOLD_PRODUCTS = new Set([153, 154]);
+const THRESHOLD_PRODUCTS = new Set([153, 154, 180, 182, 186]);
 const NO_DATA_CODES = 2;
 
-/** Offset of the message header: after the WMO header when the file has one. */
-function messageStartOf(bytes: Uint8Array): number {
+/** Offset of the message header: after the WMO header when the file has one, -1 when the header is broken. @internal */
+export function messageStartOf(bytes: Uint8Array): number {
     // A message header starts with a product code (two bytes, small); the WMO header starts with a letter.
     if (bytes.length < 2 || bytes[0] < 0x20) return 0;
     let at = 0;
@@ -171,6 +174,7 @@ export function decodeLevel3Radial(
         azimuths[r] = (startAngle + delta / 2) % 360;
         at += count + (count & 1);
     }
+    const spacing = TDWR_GATE_SPACING_M[header.productCode] ?? GATE_SPACING_M;
     const field: CutField = {
         moment,
         cut: header.elevationNumber,
@@ -179,9 +183,9 @@ export function decodeLevel3Radial(
         wordSize: 8,
         scale: header.scale,
         offset: header.offset,
-        // Bin n spans n * 250 m to (n + 1) * 250 m; a gate is placed at its centre, as in Level II.
-        firstGateMeters: (firstBin + 0.5) * GATE_SPACING_M,
-        gateSpacingMeters: GATE_SPACING_M,
+        // Bin n spans n * 250 m to (n + 1) * 250 m (TDWR: 150 or 300 m); a gate is placed at its centre, as in Level II.
+        firstGateMeters: (firstBin + 0.5) * spacing,
+        gateSpacingMeters: spacing,
         data,
         azimuths,
         azimuthLut: buildAzimuthLut(azimuths, rows, memory),
