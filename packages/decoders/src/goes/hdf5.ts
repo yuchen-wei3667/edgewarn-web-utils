@@ -466,12 +466,61 @@ export class Hdf5File {
             throw new Hdf5FormatError('Only little-endian float32 datasets can be read as floats');
         const slab = index === undefined ? ds.dims : ds.dims.slice(1);
         const count = slab.reduce((a, b) => a * b, 1);
-        if (ds.layout.kind === 'compact') return toFloats(ds.layout.data.subarray(index === undefined ? 0 : index * count * 4), count);
+        if (ds.layout.kind === 'compact')
+            return toFloats(ds.layout.data.subarray(index === undefined ? 0 : index * count * 4), count);
         if (ds.layout.kind === 'contiguous') {
             const skip = index === undefined ? 0 : index * count * 4;
             return toFloats(await this.read(ds.layout.address + skip, count * 4, signal), count);
         }
         return this.readChunkedFloats(ds, ds.layout, slab, index, signal);
+    }
+
+    /**
+     * Every value of a scalar or 1-D numeric dataset (integers of either sign or floats, either byte
+     * order) as float64, raw: no scale, offset or fill applied, and integers read with the sign the file
+     * declares. For the small per-feature arrays of point products such as GLM's flashes.
+     */
+    async numbers(ds: Hdf5Dataset, signal?: AbortSignal): Promise<Float64Array> {
+        if (ds.type.cls !== 0 && ds.type.cls !== 1)
+            throw new Hdf5FormatError('Only numeric datasets can be read as numbers');
+        if (ds.dims.length > 1)
+            throw new Hdf5FormatError('Only scalar and 1-D datasets can be read as numbers');
+        const count = ds.dims.length ? ds.dims[0] : 1;
+        const size = ds.type.size;
+        if (count === 0) return new Float64Array(0);
+        let bytes: Uint8Array;
+        if (ds.layout.kind === 'compact') bytes = ds.layout.data;
+        else if (ds.layout.kind === 'contiguous') {
+            if (ds.layout.address === UNDEF) throw new Hdf5FormatError('The dataset has no storage');
+            bytes = await this.read(ds.layout.address, count * size, signal);
+        } else {
+            const chunk = ds.layout.chunk[0];
+            bytes = new Uint8Array(count * size);
+            const refs = await this.chunkRefsInRange(ds.layout.btree, 1, [0], [Infinity]);
+            const fetched = await this.fetchChunkRuns(refs, signal);
+            for (let k = 0; k < refs.length; k++) {
+                if (refs[k].filterMask !== 0)
+                    throw new Hdf5FormatError('A chunk with a skipped filter is not supported');
+                let piece = fetched[k];
+                for (const f of [...ds.filters].reverse()) {
+                    if (f.id === 1) {
+                        const scratch = new Uint8Array(chunk * size);
+                        if (inflate(piece, scratch) < chunk * size)
+                            throw new Hdf5FormatError('A chunk decoded short');
+                        piece = scratch;
+                    } else if (f.id === 2) piece = unshuffle(piece, size);
+                    else throw new Hdf5FormatError(`Filter ${f.id} is not supported`);
+                }
+                const start = refs[k].offset[0];
+                const n = Math.min(chunk, count - start);
+                if (n <= 0) continue;
+                if (piece.byteLength < n * size) throw new Hdf5FormatError('A chunk decoded short');
+                bytes.set(piece.subarray(0, n * size), start * size);
+            }
+        }
+        if (bytes.byteLength < count * size)
+            throw new Hdf5FormatError('The dataset is shorter than its dataspace');
+        return Float64Array.from(decodeValues(bytes, ds.type, count) as number[]);
     }
 
     private async readChunkedFloats(
@@ -504,7 +553,8 @@ export class Hdf5File {
         const fetched = await this.fetchChunkRuns(refs, signal);
         for (let k = 0; k < refs.length; k++) {
             const ref = refs[k];
-            if (ref.filterMask !== 0) throw new Hdf5FormatError('A chunk with a skipped filter is not supported');
+            if (ref.filterMask !== 0)
+                throw new Hdf5FormatError('A chunk with a skipped filter is not supported');
             let bytes = fetched[k];
             for (const f of [...ds.filters].reverse()) {
                 if (f.id === 1) {
@@ -519,7 +569,16 @@ export class Hdf5File {
             const values = toFloats(bytes, chunkValues);
             // Copy this chunk's cells that fall inside the slab; edge chunks are stored whole and may overhang.
             const base = index === undefined ? 0 : (index - ref.offset[0]) * chunkStride[0];
-            copyBlock(values, base, chunkStride.slice(first), chunk.slice(first), out, stride, slab, ref.offset.slice(first));
+            copyBlock(
+                values,
+                base,
+                chunkStride.slice(first),
+                chunk.slice(first),
+                out,
+                stride,
+                slab,
+                ref.offset.slice(first),
+            );
         }
         return out;
     }
@@ -566,10 +625,13 @@ export class Hdf5File {
             for (let i = 0; i < entries; i++) {
                 if (level > 0) {
                     // A child covers the offsets from its key up to the next one.
-                    if (compareOffsets(keys[i + 1], lo) > 0 && compareOffsets(keys[i], hi) < 0) found.push(walk(children[i]));
+                    if (compareOffsets(keys[i + 1], lo) > 0 && compareOffsets(keys[i], hi) < 0)
+                        found.push(walk(children[i]));
                 } else if (compareOffsets(keys[i], lo) >= 0 && compareOffsets(keys[i], hi) < 0) {
                     found.push(
-                        Promise.resolve([{ offset: keys[i], address: children[i], size: sizes[i], filterMask: masks[i] }]),
+                        Promise.resolve([
+                            { offset: keys[i], address: children[i], size: sizes[i], filterMask: masks[i] },
+                        ]),
                     );
                 }
             }
@@ -583,7 +645,7 @@ export class Hdf5File {
         const order = refs.map((_, k) => k).sort((a, b) => refs[a].address - refs[b].address);
         const out = new Array<Uint8Array>(refs.length);
         const requests: Promise<void>[] = [];
-        for (let i = 0; i < order.length; ) {
+        for (let i = 0; i < order.length;) {
             const start = refs[order[i]].address;
             let end = start + refs[order[i]].size,
                 j = i + 1;
@@ -599,7 +661,10 @@ export class Hdf5File {
             requests.push(
                 this.read(start, end - start, signal).then((block) => {
                     for (const k of members)
-                        out[k] = block.subarray(refs[k].address - start, refs[k].address - start + refs[k].size);
+                        out[k] = block.subarray(
+                            refs[k].address - start,
+                            refs[k].address - start + refs[k].size,
+                        );
                 }),
             );
             i = j;
