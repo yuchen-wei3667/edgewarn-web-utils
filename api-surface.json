@@ -98,6 +98,7 @@
     "SharedTask",
     "TROPICAL_SOURCE_URL",
     "VERIFYING_KINDS",
+    "WIND_PROBABILITY_BANDS",
     "WPCClient",
     "WPC_HAZARDS_MAPSERVER",
     "WPC_PWPF_BASE_URL",
@@ -155,9 +156,11 @@
     "fetchOpenMeteoHourlyForecast",
     "fetchPireps",
     "fetchSPCOutlook",
+    "fetchSurgeBoundary",
     "fetchTafs",
     "fetchWPCEro",
     "fetchWSSI",
+    "fetchWindProbabilities",
     "fetchWithTimeout",
     "filterReports",
     "flightCategory",
@@ -205,6 +208,7 @@
     "ndbcLatestUrl",
     "ndbcRealtimeUrl",
     "ndbcStationsUrl",
+    "nhcSurgeImageUrl",
     "normalValue",
     "normalizeNullableString",
     "normalizeNumber",
@@ -255,7 +259,8 @@
     "verifyWarnings",
     "warningContains",
     "warningSpan",
-    "warningsAt"
+    "warningsAt",
+    "windProbabilityBand"
   ],
   "./colormap": [
     "colormapStops",
