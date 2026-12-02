@@ -17,7 +17,7 @@ export {
     codeToValue,
     formatAngle,
 } from './catalog.ts';
-export { NEXRAD_SITES, NEXRAD_SITE_BY_ID } from './sites.ts';
+export { NEXRAD_SITES, NEXRAD_SITE_BY_ID, TDWR_SITES, TDWR_SITE_BY_ID } from './sites.ts';
 export type { NexradSite, NexradProduct } from './types.ts';
 export { ChunkSequence } from './decoder/chunks.ts';
 export { buildElevations, ownersOf, elevationMoments, momentReadiness, pickElevation } from './decoder/elevations.ts';
@@ -60,3 +60,5 @@ export {
     cropField,
 } from './volume-sample.ts';
 export type { Sweep, PolarColumn, ShapeRange, RangeBand } from './volume-sample.ts';
+export { decodeVadWindProfile } from './level3/vwp.ts';
+export type { VadLevel, VadWindProfile } from './level3/vwp.ts';
