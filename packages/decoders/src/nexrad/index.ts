@@ -62,3 +62,5 @@ export {
 export type { Sweep, PolarColumn, ShapeRange, RangeBand } from './volume-sample.ts';
 export { decodeVadWindProfile } from './level3/vwp.ts';
 export type { VadLevel, VadWindProfile } from './level3/vwp.ts';
+export { decodeIndexedPng } from './indexed-png.ts';
+export type { IndexedPng } from './indexed-png.ts';

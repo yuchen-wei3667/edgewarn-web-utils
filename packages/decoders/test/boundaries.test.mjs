@@ -52,6 +52,7 @@ test('public runtime surface matches the decoding-only contract',async()=>{
         'buildSweeps',
         'codeToValue',
         'cropField',
+        'decodeIndexedPng',
         'decodeLevel3Radial',
         'decodeVadWindProfile',
         'destinationPoint',
