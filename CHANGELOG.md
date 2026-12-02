@@ -6,6 +6,16 @@ Versions are hand-bumped CalVer prereleases (`YYYY.MM.DD-alpha.N`); the
 releases are published from git tags (see the release section in
 `README.md`).
 
+## 2026.12.2-alpha.0
+
+- Add a GHCNh reader to `/net`: `fetchGhcnhYear`, `fetchGhcnhRange` (up to `GHCNH_MAX_YEARS`) and `fetchGhcnhStations` read NCEI's Global Historical Climatology Network hourly files from its public bucket; `parseGhcnhPsv` turns rows into `SurfaceOb` (knots, metres, failed quality codes dropped, weather from the METAR remark or the AU/MW groups) and `parseGhcnhStations` reads the station list. `OBS_SOURCES` gains `ghcnh`, checked for CORS.
+- Add GOES Geostationary Lightning Mapper files: `readGlmFlashes` in `/goes` reads a GLM-L2-LCFA file's flashes (time, duration, energy, area, quality) and `glmFlashCounts` grids them; `Hdf5File.numbers` reads 1-D integer and float datasets. `/goes/feed` gains `listGlm`, `glmTimeListing`, `glmSatelliteFor` (the satellite with GLM in a slot on a date), `parseGlmKey`, `glmHourPrefix`, `glmUrl`, `GLM_ARCHIVE` and `GLM_SOURCE`.
+- `decodeLevel3Radial` in `/nexrad` reads the TDWR radial products (180 reflectivity, 182 velocity, 186 long-range reflectivity) with their 150 m and 300 m bins; `TDWR_SITES` and `TDWR_SITE_BY_ID` list the 45 TDWRs with positions read from their own products. `decodeVadWindProfile` reads the VAD algorithm output of the NVW wind profile (u, v, w, direction, speed, RMS, divergence by altitude).
+- Add `decodeIndexedPng` to `/nexrad`: the palette indices of 1 to 8-bit palette and 8-bit gray PNGs, for mosaics whose index is the value.
+- Add the IEM NEXRAD mosaics to `/net`: `iemCompositeUrl`, `iemCompositeLatestUrl`, `iemWorldFileUrl`, `iemCompositeTime`, `parseWorldFile`, `iemCompositeGrid` and `iemCompositeValue` for `n0q` and `n0r`, with `IEM_COMPOSITE_SOURCE`. The world-file name and grid corner follow IEM's documentation and were not read from a file; IEM is not checked for CORS.
+- `/nexrad/feed` gains `listLevel3ProductDay`, `level3ProductTimeListing` and `parseLevel3ProductKey` for any Level III product (NVW, TDWR radials), with `TDWR_LEVEL3_PRODUCTS` and `VAD_WIND_PROFILE_PRODUCT`.
+- Add NHC wind speed probabilities and storm surge to `/net`: `fetchWindProbabilities` (34, 50 and 64 kt bands with the service's colours, `WIND_PROBABILITY_BANDS`), `fetchSurgeBoundary` and `nhcSurgeImageUrl` for the potential storm surge flooding raster, all from the same MapServer as the cone. Built from the service's layer description; its answers were not read and CORS was not checked.
+
 ## 2026.12.1-alpha.1
 
 - Add AWC aviation hazard readers to `/net`: `fetchTafs` and `parseTafs` read TAFs with their periods, ceilings and flight categories (`flightCategory`), and `tafAt` gives the conditions at a time with BECMG changes applied and TEMPO and PROB groups beside them; `fetchPireps` reads pilot reports with turbulence and icing layers; `fetchAirSigmets`, `fetchInternationalSigmets` and `fetchGAirmets` read domestic SIGMETs and AIRMETs, international SIGMETs (multi-part areas included) and G-AIRMET snapshots as lon/lat rings with bases and tops in feet; `hazardValidAt` says whether one holds at a time. URL builders (`tafUrl`, `pirepUrl`, `airSigmetUrl`, `isigmetUrl`, `gAirmetUrl`) check their parameters. `AVIATION_SOURCES` registers the five products under a new `aviation` kind.
