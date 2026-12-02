@@ -112,7 +112,8 @@ const HOUR = 60 * MIN;
 
 /**
  * Surface observations. AWC's METAR API serves recent reports only; ISD (NCEI Global Hourly) keeps the
- * long record as one CSV per station-year; IEM serves ASOS/AWOS archives by query, each station from
+ * long record as one CSV per station-year, and GHCNh, its successor, as one PSV per station-year from
+ * each station's own start; IEM serves ASOS/AWOS archives by query, each station from
  * its own start. NDBC serves buoys and coastal stations, the last 45 days in one file per station and
  * older years in yearly files. AWC, IEM and NDBC were not checked for CORS, so they read through a proxy
  * until they are.
@@ -147,6 +148,21 @@ export const OBS_SOURCES: readonly DataSourceEntry[] = [
         cadenceMs: HOUR,
         latencyMs: 2 * 24 * HOUR,
         attribution: 'NOAA NCEI Integrated Surface Database',
+    },
+    {
+        id: 'ghcnh',
+        label: 'GHCNh (Global Hourly)',
+        kind: 'obs',
+        provider: 'NOAA NCEI',
+        origin: 'https://noaa-ghcnh-pds.s3.amazonaws.com',
+        history: true,
+        archiveStart: null,
+        archiveEnd: null,
+        corsVerifiedOn: '2026-12-02',
+        listing: 'file',
+        cadenceMs: HOUR,
+        latencyMs: 3 * 24 * HOUR,
+        attribution: 'NOAA NCEI Global Historical Climatology Network hourly',
     },
     {
         id: 'iem-asos',

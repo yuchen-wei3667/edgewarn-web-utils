@@ -77,9 +77,9 @@ test('validation names every problem in a list of entries', () => {
     ]);
 });
 
-test('the observation entries are sound, and only ISD is read without a proxy', () => {
+test('the observation entries are sound, and only ISD and GHCNh are read without a proxy', () => {
     assert.deepEqual(validateDataSources(OBS_SOURCES), []);
-    assert.deepEqual(OBS_SOURCES.filter(isCorsReadable).map((e) => e.id), ['isd']);
+    assert.deepEqual(OBS_SOURCES.filter(isCorsReadable).map((e) => e.id), ['isd', 'ghcnh']);
 });
 
 test('the product archive entry is sound and reads through a proxy', () => {
