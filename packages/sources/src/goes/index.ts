@@ -69,3 +69,16 @@ export {
     gmgsiTimeListing,
 } from './gmgsi.ts';
 export type { GmgsiChannel, GmgsiChannelId, GmgsiFrame, GmgsiListingOptions } from './gmgsi.ts';
+export {
+    GLM_ARCHIVE,
+    GLM_FILE_MS,
+    GLM_MAX_LISTING_HOURS,
+    GLM_SOURCE,
+    glmSatelliteFor,
+    parseGlmKey,
+    glmHourPrefix,
+    glmUrl,
+    listGlm,
+    glmTimeListing,
+} from './glm.ts';
+export type { GlmFrame, GlmListingOptions } from './glm.ts';
