@@ -332,3 +332,17 @@ export {
     iemCompositeValue,
 } from './clients/iem-composite.ts';
 export type { IemCompositeProduct, IemCompositeGrid } from './clients/iem-composite.ts';
+export {
+    WIND_PROBABILITY_BANDS,
+    windProbabilityBand,
+    fetchWindProbabilities,
+    fetchSurgeBoundary,
+    nhcSurgeImageUrl,
+} from './clients/nhc-hazards.ts';
+export type {
+    WindProbabilityThreshold,
+    WindProbabilityProperties,
+    WindProbabilityCollection,
+    SurgeBoundaryCollection,
+    SurgeImageOptions,
+} from './clients/nhc-hazards.ts';
