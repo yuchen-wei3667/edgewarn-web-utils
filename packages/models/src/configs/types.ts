@@ -517,6 +517,11 @@ export interface ModelDatasetConfig {
     access: ModelAccess;
     /** Where the model may be offered. Required: see `ModelSurface`. */
     surfaces: readonly ModelSurface[];
+    /**
+     * The model whose picker entry this one joins (GFS-Wave joins GFS). Both keep their own grids and run
+     * catalogs; the pair is offered as one choice and its fields merge. One level deep.
+     */
+    familyOf?: string;
     /** Where the bytes come from; default `{ kind: 'grib2-index', dialect: 'wgrib2' }`. */
     source?: ModelDataSource;
     /** A second copy the meteogram reads point series from (see `PointSeriesConfig`). */

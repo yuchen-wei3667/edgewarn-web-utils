@@ -6,6 +6,8 @@ export interface Level3Tilt {
     moment: string;
     product: string;
     header: Level3Header;
+    /** When the product's cut started, ms since epoch. Absent, the group has no start. */
+    startMs?: number;
 }
 
 /** One elevation as a card lists it. */
@@ -15,30 +17,35 @@ export interface ElevationSummary {
     moments: string[];
     paired: boolean;
     cuts: number[];
+    /** Level III: when the cut started, ms since epoch (the earliest of its products). */
+    startMs?: number;
 }
 
-/** Tilts of one moment whose angles differ by less than this are one elevation in the card. */
-const SAME_ELEVATION_DEGREES = 0.3;
 const MOMENT_ORDER = Object.keys(LEVEL3_PRODUCT_LETTER);
 
-/** The tilts as the card's elevations: tilts at one angle (reflectivity and velocity of the same cut) are one entry. */
+/**
+ * The tilts as the card's elevations: the products of one cut (reflectivity, velocity, dual-pol) are one entry, keyed
+ * by the header's elevation number, which counts a split cut's two sweeps as one, like the Level II elevation ids.
+ */
 export function groupTilts(tilts: readonly Level3Tilt[]): Array<ElevationSummary & { members: readonly Level3Tilt[] }> {
-    const sorted = [...tilts].sort(
-        (a, b) =>
-            a.header.elevation - b.header.elevation || MOMENT_ORDER.indexOf(a.moment) - MOMENT_ORDER.indexOf(b.moment),
-    );
-    const groups: Level3Tilt[][] = [];
-    for (const tilt of sorted) {
-        const last = groups[groups.length - 1];
-        if (last && tilt.header.elevation - last[0].header.elevation < SAME_ELEVATION_DEGREES) last.push(tilt);
-        else groups.push([tilt]);
+    const byNumber = new Map<number, Level3Tilt[]>();
+    for (const tilt of tilts) {
+        const n = tilt.header.elevationNumber;
+        byNumber.set(n, [...(byNumber.get(n) ?? []), tilt]);
     }
-    return groups.map((members, id) => ({
-        id,
-        nominalAngle: members[0].header.elevation,
-        moments: MOMENT_ORDER.filter((m) => members.some((t) => t.moment === m)),
-        paired: false,
-        cuts: [...new Set(members.map((t) => t.header.elevationNumber))],
-        members,
-    }));
+    return [...byNumber.entries()]
+        .sort(([a], [b]) => a - b)
+        .map(([elevationNumber, group]) => {
+            const members = [...group].sort((a, b) => MOMENT_ORDER.indexOf(a.moment) - MOMENT_ORDER.indexOf(b.moment));
+            const starts = members.map((t) => t.startMs).filter((ms): ms is number => ms !== undefined);
+            return {
+                id: elevationNumber - 1,
+                nominalAngle: members[0].header.elevation,
+                moments: MOMENT_ORDER.filter((m) => members.some((t) => t.moment === m)),
+                paired: false,
+                cuts: [elevationNumber],
+                ...(starts.length ? { startMs: Math.min(...starts) } : {}),
+                members,
+            };
+        });
 }

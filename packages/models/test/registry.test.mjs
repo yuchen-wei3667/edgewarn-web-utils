@@ -280,3 +280,11 @@ test('validation: native profile bundle', () => {
     assert.match(problemsWith('hrrr', { objects: lonely, gate: ['sfc'] }).join('\n'), /native reads the prs object, which no object serves/);
     assert.equal(msg({}), '');
 });
+
+test('familyOf must name another model that is not itself in a family', () => {
+    assert.equal(getDataset('gfs-wave').familyOf, 'gfs');
+    assert.equal(getDataset('gfs').familyOf, undefined);
+    assert.ok(problemsWith('gfs-wave', { familyOf: 'nope' }).some((p) => p.includes('familyOf names unknown model "nope"')));
+    assert.ok(problemsWith('gfs-wave', { familyOf: 'gfs-wave' }).some((p) => p.includes('familyOf names unknown model')));
+    assert.ok(problemsWith('hrrr', { familyOf: 'gfs-wave' }).some((p) => p.includes('families are one level deep')));
+});

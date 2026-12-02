@@ -37,6 +37,8 @@ export {
     discoverLiveVolumes,
     listNexradVolumes,
     nearestVolume,
+    volumeAt,
+    attachRepeats,
     pollLiveVolumes,
 } from './volumes.ts';
 export type { NexradVolume, VolumeSource } from './volumes.ts';

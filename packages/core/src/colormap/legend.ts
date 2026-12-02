@@ -59,14 +59,28 @@ export function colormapStops(colormap: Colormap | null): ColormapStop[] {
 export interface ColormapTick {
     value: number;
     percent: number;
+    /** Shown instead of the value (a segment name). */
+    label?: string;
 }
+
+/** The text a legend prints for a tick. */
+export const tickText = (tick: ColormapTick): string => tick.label ?? formatLegendValue(tick.value);
 
 export function getColormapTicks(colormap: Colormap | null, targetTickCount = 10): ColormapTick[] {
     if (!colormap) return [];
 
-    const { range, uniformBlocks, thresholds } = colormap;
+    const { range, uniformBlocks, thresholds, segments } = colormap;
     const [minVal, maxVal] = range;
     const rangeSpan = maxVal - minVal;
+
+    // A packed scale names each segment once, centred on it.
+    if (segments?.length && rangeSpan > 0) {
+        return segments.map((segment, index) => {
+            const end = segments[index + 1]?.value ?? maxVal;
+            const middle = (segment.value + end) / 2;
+            return { value: middle, percent: ((middle - minVal) / rangeSpan) * 100, label: segment.label };
+        });
+    }
 
     if (uniformBlocks && thresholds.length > 0) {
         const blockWidth = 100 / thresholds.length;

@@ -122,11 +122,17 @@ export async function listArchiveDay(site: string, day: Date, opts: NexradListin
 
 /**
  * Volumes of one site on one UTC day that Level III has published, oldest first. Listed by the index product's
- * key, which carries the volume start (the extra 0.5 degree scans of SAILS have keys of their own in the N0 products).
+ * key, which carries the volume start. With `product` = `N0B`, every scan of the lowest tilt instead: the volume
+ * starts and the extra scans of SAILS, which have keys of their own (their own start time) in the N0 products.
  */
-export async function listLevel3Day(site: string, day: Date, opts: NexradListingOptions = {}): Promise<Level3Object[]> {
+export async function listLevel3Day(
+    site: string,
+    day: Date,
+    opts: NexradListingOptions = {},
+    product?: string,
+): Promise<Level3Object[]> {
     const p = (n: number) => String(n).padStart(2, '0');
-    const indexProduct = opts.limits?.level3IndexProduct ?? NEXRAD_LIMITS.level3IndexProduct;
+    const indexProduct = product ?? opts.limits?.level3IndexProduct ?? NEXRAD_LIMITS.level3IndexProduct;
     const prefix = `${level3SiteId(site)}_${indexProduct}_${day.getUTCFullYear()}_${p(day.getUTCMonth() + 1)}_${p(day.getUTCDate())}_`;
     const { objects } = await listAll(opts.level3Url ?? NEXRAD_LEVEL3_URL, { prefix }, opts);
     const out: Level3Object[] = [];

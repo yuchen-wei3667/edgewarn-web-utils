@@ -17,4 +17,6 @@ export interface Colormap {
     thresholds: ColormapThreshold[];
     legendImageUrl?: string; // Optional URL for a pre-rendered legend image (e.g. from WMS)
     uniformBlocks?: boolean; // If true, render thresholds as equal-width blocks regardless of value spacing
+    /** Named runs of a packed scale, each starting at `value`; a legend labels each run once instead of printing values. */
+    segments?: Array<{ label: string; value: number }>;
 }

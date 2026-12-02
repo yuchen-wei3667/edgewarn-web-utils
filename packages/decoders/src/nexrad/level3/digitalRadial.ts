@@ -21,8 +21,10 @@ export interface Level3Header {
     elevationNumber: number;
     /** Elevation angle in degrees, to a tenth. */
     elevation: number;
-    /** Volume start, ms since the Unix epoch (UTC). */
+    /** Volume start, ms since the Unix epoch (UTC). For the lowest tilt this is the scan's own start (SAILS repeats included). */
     volumeStartMs: number;
+    /** When the product was generated, ms since the Unix epoch (UTC; halfwords 24 to 26, ICD 2620001 table V). */
+    generatedMs: number;
     scale: number;
     offset: number;
     compressed: boolean;
@@ -78,6 +80,7 @@ export function parseLevel3Header(bytes: Uint8Array): Level3Header | null {
     const uhw = (n: number) => view.getUint16(2 * (n - 1));
     const word = (n: number) => view.getUint32(2 * (n - 1));
     const volumeStartMs = (uhw(21) - 1) * MS_PER_DAY + word(22) * MS_PER_SECOND;
+    const generatedMs = (uhw(24) - 1) * MS_PER_DAY + word(25) * MS_PER_SECOND;
 
     let scale: number;
     let offset: number;
@@ -98,6 +101,7 @@ export function parseLevel3Header(bytes: Uint8Array): Level3Header | null {
         elevationNumber: hw(29),
         elevation: hw(30) / 10,
         volumeStartMs,
+        generatedMs,
         scale,
         offset,
         compressed: hw(51) === 1,

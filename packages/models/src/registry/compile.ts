@@ -231,6 +231,7 @@ export function compileDataset(config: ModelDatasetConfig): ModelDataset {
         about: config.about,
         access: config.access,
         surfaces: config.surfaces,
+        ...(config.familyOf ? { familyOf: config.familyOf as ModelId } : {}),
         source,
         pointSeries: compilePointSeries(config, grid),
         profiles: compileProfiles(config, grid),

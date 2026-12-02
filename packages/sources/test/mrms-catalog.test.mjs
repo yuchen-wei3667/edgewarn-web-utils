@@ -1,16 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    DEFAULT_MRMS_PRODUCT, MRMS_GROUP_ORDER, MRMS_PRODUCTS, familyProducts, getMrmsProduct, isMrmsProductId, reconcileCatalog, resolveMrmsId,
+    DEFAULT_MRMS_PRODUCT, MRMS_GROUP_ORDER, MRMS_PRODUCTS, PRECIP_TYPE_INPUTS, PRECIP_TYPE_PRODUCT, PRECIP_TYPE_SPAN, familyProducts,
+    getMrmsProduct, isMrmsProductId, mrmsValueText, reconcileCatalog, resolveMrmsId,
 } from '@edgewarn/web-utils/mrms';
 
 const live = MRMS_PRODUCTS.filter((p) => p.available);
 
-test('the catalog covers the 243 CONUS directories, 241 of them publishing', () => {
-    assert.equal(MRMS_PRODUCTS.length, 243);
-    assert.equal(live.length, 241);
+test('the catalog covers the 243 CONUS directories, 241 of them publishing, plus the derived precipitation-type product', () => {
+    assert.equal(MRMS_PRODUCTS.length, 244);
+    assert.equal(live.length, 242);
     assert.deepEqual(MRMS_PRODUCTS.filter((p) => !p.available).map((p) => p.id).sort(), ['ANC_ConvectiveLikelihood_00.00', 'ANC_FinalForecast_00.00']);
-    assert.equal(new Set(MRMS_PRODUCTS.map((p) => p.id)).size, 243);
+    assert.equal(new Set(MRMS_PRODUCTS.map((p) => p.id)).size, 244);
 });
 
 test('every available product has a label, group, units and a colormap type', () => {
@@ -28,10 +29,10 @@ test('every available product has a label, group, units and a colormap type', ()
 test('group sizes match the selector plan (plan section 7)', () => {
     const counts = Object.fromEntries(MRMS_GROUP_ORDER.map((g) => [g.id, live.filter((p) => p.group === g.id).length]));
     assert.deepEqual(counts, {
-        reflectivity: 16, isothermal: 5, reflectivity3d: 33, dualpol3d: 66, echotops: 5, hail: 13, rotation: 14,
+        reflectivity: 17, isothermal: 5, reflectivity3d: 33, dualpol3d: 66, echotops: 5, hail: 13, rotation: 14,
         vil: 6, precip: 6, qpe: 23, flash: 19, lightning: 8, environment: 5, quality: 22, other: 0,
     });
-    assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 241);
+    assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 242);
 });
 
 test('labels are unique so the selector never shows two identical rows', () => {
@@ -117,5 +118,28 @@ test('reconcile hides missing products and shows unknown directories under Other
     const fresh = result.find((p) => p.id === 'BrandNewProduct_00.00');
     assert.equal(fresh.group, 'other');
     assert.ok(fresh.colormap);
-    assert.equal(reconcileCatalog(null).length, 241, 'a failed listing trusts the checked-in availability');
+    assert.equal(reconcileCatalog(null).length, 242, 'a failed listing trusts the checked-in availability');
+});
+
+test('precipitation-type reflectivity is live only while both of its inputs are listed', () => {
+    const ptype = getMrmsProduct(PRECIP_TYPE_PRODUCT);
+    assert.equal(ptype.grid.ni, getMrmsProduct(PRECIP_TYPE_INPUTS.reflectivity).grid.ni);
+    assert.equal(ptype.interpolate, true, 'smoothed like composite reflectivity; the shader keeps types apart');
+    assert.equal(ptype.shortLabel, 'PTYPE');
+    const all = MRMS_PRODUCTS.map((p) => p.id).filter((id) => id !== PRECIP_TYPE_PRODUCT);
+    assert.ok(reconcileCatalog(all).some((p) => p.id === PRECIP_TYPE_PRODUCT));
+    assert.ok(!reconcileCatalog(all.filter((id) => id !== PRECIP_TYPE_INPUTS.flag)).some((p) => p.id === PRECIP_TYPE_PRODUCT));
+    assert.equal(mrmsValueText(PRECIP_TYPE_PRODUCT, 5), 'Rain, 5 dBZ');
+    assert.equal(mrmsValueText(PRECIP_TYPE_PRODUCT, PRECIP_TYPE_SPAN + 25.5), 'Snow, 25.5 dBZ');
+    assert.equal(mrmsValueText('PrecipFlag_00.00', 3), 'Snow');
+    assert.equal(mrmsValueText('MergedReflectivityQCComposite_00.50', 30), undefined);
+});
+
+test('azimuthal shear is signed: only exact zero is hidden and the scale diverges', () => {
+    for (const id of ['MergedAzShear_0-2kmAGL_00.50', 'MergedAzShear_3-6kmAGL_00.50']) {
+        const p = getMrmsProduct(id);
+        assert.equal(p.colormap, 'AzShearDiverging');
+        assert.deepEqual(p.hideValues, [0]);
+        assert.equal(p.hideBelow, undefined);
+    }
 });

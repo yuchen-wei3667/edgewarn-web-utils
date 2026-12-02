@@ -25,6 +25,8 @@ export interface NexradVolume {
     chunks?: ChunkObject[];
     /** False for a chunk volume whose `E` chunk has not arrived. */
     complete: boolean;
+    /** Level III: start times (`YYYYMMDD-HHMMSS`) of the lowest tilt's extra scans in this volume (SAILS), oldest first. */
+    repeats?: string[];
 }
 
 export const volumeFromArchive = (o: ArchiveObject): NexradVolume => ({
@@ -121,14 +123,54 @@ async function listArchiveVolumes(site: string, now: Date, count: number, opts: 
     return found.slice(-count).map(volumeFromArchive);
 }
 
-/** Level III volumes covering the newest `count` volumes, listed the same way. */
-async function listLevel3Volumes(site: string, now: Date, count: number, opts: NexradListingOptions = {}): Promise<NexradVolume[]> {
+/**
+ * Level III volumes covering the newest `count` volumes, listed the same way, and the start times of every lowest-tilt
+ * scan on those days (the volume starts and SAILS's extra scans). The low-tilt listing is best effort.
+ */
+async function listLevel3Volumes(
+    site: string,
+    now: Date,
+    count: number,
+    opts: NexradListingOptions = {},
+): Promise<{ volumes: NexradVolume[]; lowTilt: string[] }> {
     let found: Level3Object[] = [];
+    let lowTilt: string[] = [];
+    const lowTiltProduct = opts.limits?.level3LowTiltProduct ?? NEXRAD_LIMITS.level3LowTiltProduct;
     for (let back = 0; back < (opts.limits?.maxArchiveDays ?? NEXRAD_LIMITS.maxArchiveDays) && found.length < count; back++) {
         const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - back));
-        found = [...(await listLevel3Day(site, day, opts)), ...found];
+        const [volumes, low] = await Promise.all([
+            listLevel3Day(site, day, opts),
+            listLevel3Day(site, day, opts, lowTiltProduct).catch(() => [] as Level3Object[]),
+        ]);
+        found = [...volumes, ...found];
+        lowTilt = [...low.map((o) => o.timestamp), ...lowTilt];
     }
-    return found.slice(-count).map(volumeFromLevel3);
+    return { volumes: found.slice(-count).map(volumeFromLevel3), lowTilt };
+}
+
+/** A SAILS scan belongs to a volume when it starts this far into it at most, as a share of the cadence. */
+const REPEAT_MAX_CADENCE_SHARE = 0.95;
+
+/**
+ * Give each Level III volume the lowest-tilt scans that start after it and before the next volume: its SAILS repeats.
+ * The newest volume has no next one yet, so it takes only scans well inside a cadence, never the next volume's start.
+ */
+export function attachRepeats(
+    volumes: readonly NexradVolume[],
+    lowTilt: readonly string[],
+    limits: Partial<NexradLimits> = {},
+): NexradVolume[] {
+    const times = [...new Set(lowTilt)].sort();
+    const real = volumes.filter((v) => v.source !== 'missing');
+    const cadence = cadenceMs(volumes, limits.gapWindow);
+    return volumes.map((v) => {
+        if (v.source !== 'level3') return v;
+        const next = real[real.indexOf(v) + 1];
+        const start = timestampToMs(v.id);
+        const end = next ? timestampToMs(next.id) : cadence ? start + cadence * REPEAT_MAX_CADENCE_SHARE : start;
+        const repeats = times.filter((t) => t > v.id && timestampToMs(t) < end);
+        return repeats.length ? { ...v, repeats } : v;
+    });
 }
 
 interface LiveDiscovery {
@@ -168,11 +210,24 @@ export async function listNexradVolumes(site: string, now: Date, count: number, 
     const [archiveResult, level3Result] = await Promise.allSettled([listArchiveVolumes(site, now, count, opts), listLevel3Volumes(site, now, count, opts)]);
     if (archiveResult.status === 'rejected' && level3Result.status === 'rejected') throw archiveResult.reason;
     const archive = archiveResult.status === 'fulfilled' ? archiveResult.value : [];
-    const level3 = level3Result.status === 'fulfilled' ? level3Result.value : [];
-    const finishedIds = new Set([...archive, ...level3].map((v) => v.id));
+    const level3 = level3Result.status === 'fulfilled' ? level3Result.value : { volumes: [], lowTilt: [] };
+    const finishedIds = new Set([...archive, ...level3.volumes].map((v) => v.id));
     const live = await discoverLiveVolumes(site, finishedIds, opts).catch(() => ({ newestId: null, volumes: [] as NexradVolume[] }));
-    const merged = mergeVolumes(archive, live.volumes, level3);
-    return { volumes: fillGaps(merged, opts.limits).slice(-count), newestChunkId: live.newestId };
+    const merged = mergeVolumes(archive, live.volumes, level3.volumes);
+    return {
+        volumes: attachRepeats(fillGaps(merged, opts.limits).slice(-count), level3.lowTilt, opts.limits),
+        newestChunkId: live.newestId,
+    };
+}
+
+/**
+ * The volume a scan time (`YYYYMMDD-HHMMSS`) falls in: the newest one starting at or before it. Null before the first
+ * volume and for a missing one.
+ */
+export function volumeAt(volumes: readonly NexradVolume[], time: string): NexradVolume | null {
+    let found: NexradVolume | null = null;
+    for (const v of volumes) if (v.id <= time) found = v;
+    return found && found.source !== 'missing' ? found : null;
 }
 
 /** The real (non-missing) volume whose start is nearest `cursor` (`YYYYMMDD-HHMMSS`); the newest when there is no cursor. */

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     parseArchiveKey, parseChunkKey, findNewestRingId, listRingIds, listArchiveDay, listChunks, archiveDayPrefix, nextRingId, previousRingId,
     mergeVolumes, fillGaps, discoverLiveVolumes, listNexradVolumes, cadenceMs, volumeFromChunks, volumeFromArchive, volumeFromLevel3, usesLevel3,
+    attachRepeats, volumeAt, listLevel3Day,
 } from '@edgewarn/web-utils/nexrad/feed';
 
 const contents = (keys) => keys.map((k) => `<Contents><Key>${k}</Key><Size>10</Size></Contents>`).join('');
@@ -228,4 +229,34 @@ test('listNexradVolumes: one finished listing failing leaves the other; both fai
     assert.deepEqual(out.volumes.map((v) => v.source), ['archive']);
     const down = async () => { throw new Error('offline'); };
     await assert.rejects(listNexradVolumes('KTLX', new Date(Date.UTC(2026, 9, 13, 0, 16)), 4, { fetcher: down }), /offline/);
+});
+
+test('a Level III volume takes the lowest-tilt scans before the next one as its SAILS repeats', () => {
+    const volumes = attachRepeats([
+        { id: '20240506-234208', source: 'level3', complete: true },
+        { id: '20240506-234817', source: 'level3', complete: true },
+    ], ['20240506-234208', '20240506-234333', '20240506-234457', '20240506-234634', '20240506-234817', '20240506-234940']);
+    assert.deepEqual(volumes[0].repeats, ['20240506-234333', '20240506-234457', '20240506-234634']);
+    // The newest volume takes only scans well inside a cadence, never the next volume's start.
+    assert.deepEqual(volumes[1].repeats, ['20240506-234940']);
+    const archive = (id) => ({ id, source: 'archive', archiveKey: `k/${id}`, complete: true });
+    assert.deepEqual(attachRepeats([archive('20240506-234208')], ['20240506-234333']), [archive('20240506-234208')]);
+});
+
+test('the volume a scan time falls in is the newest starting at or before it, never a missing one', () => {
+    const archive = (id) => ({ id, source: 'archive', archiveKey: `k/${id}`, complete: true });
+    const volumes = [archive('20240506-234208'), { id: '20240506-234900', source: 'missing', complete: false }, archive('20240506-235439')];
+    assert.equal(volumeAt(volumes, '20240506-234634').id, '20240506-234208');
+    assert.equal(volumeAt(volumes, '20240506-235439').id, '20240506-235439');
+    assert.equal(volumeAt(volumes, '20240506-234900'), null);
+    assert.equal(volumeAt(volumes, '20240506-230000'), null);
+});
+
+test('a Level III day can be listed by its lowest-tilt product', async () => {
+    const calls = [];
+    const body = xml(contents(['TLX_N0B_2026_10_20_00_09_35', 'TLX_N0B_2026_10_20_00_10_59', 'TLX_N3B_2026_10_20_00_09_35']));
+    const fetcher = async (url) => { calls.push(url); return new Response(body, { status: 200 }); };
+    const out = await listLevel3Day('KTLX', new Date(Date.UTC(2026, 9, 20)), { fetcher }, 'N0B');
+    assert.deepEqual(out.map((o) => o.timestamp), ['20261020-000935', '20261020-001059']);
+    assert.match(calls[0], /prefix=TLX_N0B_2026_10_20_/);
 });

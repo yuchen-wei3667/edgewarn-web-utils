@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-    ElevationAssembler, NexradDecoder, buildElevations, elevationMoments, momentReadiness, ownersOf, pickElevation, readVcpFromPrefix,
+    ElevationAssembler, NexradDecoder, buildElevations, elevationMoments, momentReadiness, ownersOf, pickElevation, readVcpFromPrefix, sameTilt,
 } from '../dist/nexrad/index.js';
 
 const fixture = (name) => new Uint8Array(readFileSync(new URL(`./fixtures/nexrad/${name}`, import.meta.url)));
@@ -53,6 +53,15 @@ test('cut selection by angle, ties to the earlier elevation', () => {
     assert.equal(pickElevation(plans, 'REF', 1.4).id, 1);
     assert.equal(pickElevation(plans, 'VEL', 2.6).id, 3);
     assert.equal(pickElevation(plans, 'VEL', 0.0).id, 0);
+});
+
+test('a SAILS repeat is the next scan of the same tilt, and past the last one there is none', () => {
+    const plan = (id, angle) => ({ id, nominalAngle: angle, components: [{ cut: id + 1, kind: 'B', angle }], paired: false });
+    const plans = [plan(0, 0.5), plan(1, 0.9), plan(2, 0.48), plan(3, 1.3), plan(4, 0.52)];
+    assert.deepEqual([0, 1, 2].map((n) => pickElevation(plans, 'REF', 0.5, n).id), [0, 2, 4]);
+    assert.equal(pickElevation(plans, 'REF', 0.5, 3), null);
+    assert.equal(pickElevation(plans, 'REF', 1.3, 1), null);
+    assert.ok(sameTilt(0.5, 0.7) && !sameTilt(0.5, 0.8));
 });
 
 function run(requests, bytes = synthetic) {

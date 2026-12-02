@@ -2,6 +2,7 @@ import { MRMS_CATALOG_ROWS } from './catalog-data.ts';
 import { describeProduct, GENERIC_SPEC, STD_SENTINELS } from './catalog-overrides.ts';
 import { shortLabelFor } from './catalog-short-labels.ts';
 import type { MrmsCatalogRow, MrmsProduct } from './catalog-types.ts';
+import { describePrecipTypeValue, mrmsInputDirs, mrmsSourceDir, PRECIP_TYPE_PRODUCT } from './precip-type.ts';
 
 export type { MrmsGroup, MrmsProduct, MrmsFamily, MrmsCatalogRow, PoolMode } from './catalog-types.ts';
 export { describeProduct } from './catalog-overrides.ts';
@@ -39,12 +40,43 @@ function buildProduct(row: Pick<MrmsCatalogRow, 'id' | 'available' | 'sizeKB'> &
     };
 }
 
-export const MRMS_PRODUCTS: readonly MrmsProduct[] = MRMS_CATALOG_ROWS.map(buildProduct);
+/** A derived product has no directory of its own: it takes its grid from its reflectivity input, and is live when every input is. */
+function derivedRow(id: string): MrmsCatalogRow {
+    const inputs = mrmsInputDirs(id).map((dir) => MRMS_CATALOG_ROWS.find((row) => row.id === dir));
+    const grid = MRMS_CATALOG_ROWS.find((row) => row.id === mrmsSourceDir(id));
+    return {
+        id,
+        available: inputs.every((row) => row?.available),
+        ni: grid?.ni ?? null,
+        nj: grid?.nj ?? null,
+        di: grid?.di ?? null,
+        sizeKB: inputs.reduce((sum, row) => sum + (row?.sizeKB ?? 0), 0),
+        nbits: null,
+        D: null,
+    };
+}
+
+export const MRMS_PRODUCTS: readonly MrmsProduct[] = [...MRMS_CATALOG_ROWS, derivedRow(PRECIP_TYPE_PRODUCT)].map(
+    buildProduct,
+);
 const BY_ID = new Map(MRMS_PRODUCTS.map((p) => [p.id, p]));
 const LEGACY_TO_ID = new Map(MRMS_PRODUCTS.flatMap((p) => (p.legacyIds ?? []).map((legacy) => [legacy, p.id] as const)));
 
 /** Look up by S3 ID or by a legacy EWMRS `MRMS_*` ID. */
 export const getMrmsProduct = (id: string): MrmsProduct | undefined => BY_ID.get(LEGACY_TO_ID.get(id) ?? id);
+
+/**
+ * Words a cursor readout shows instead of the bare number: a category name, or the type and dBZ
+ * of precipitation-type reflectivity. Undefined means "show the number".
+ */
+export function mrmsValueText(id: string, value: number): string | undefined {
+    const product = getMrmsProduct(id);
+    if (product?.id === PRECIP_TYPE_PRODUCT) {
+        const reading = describePrecipTypeValue(value);
+        return reading ? `${reading.type}, ${reading.dbz} ${product.units}` : undefined;
+    }
+    return product?.categories?.[Math.round(value)];
+}
 
 /** Map an EWMRS product ID to its S3 product ID; S3 IDs pass through unchanged. */
 export function resolveMrmsId(id: string): string | null {
@@ -69,7 +101,7 @@ export function familyProducts(familyId: string): MrmsProduct[] {
 export function reconcileCatalog(listed: readonly string[] | null): MrmsProduct[] {
     if (!listed) return MRMS_PRODUCTS.filter((p) => p.available);
     const live = new Set(listed);
-    const known = MRMS_PRODUCTS.filter((p) => live.has(p.id) && p.available);
+    const known = MRMS_PRODUCTS.filter((p) => p.available && mrmsInputDirs(p.id).every((dir) => live.has(dir)));
     const unknown = listed.filter((id) => !BY_ID.has(id)).map((id) => buildProduct({ id, available: true, sizeKB: 0 }));
     return [...known, ...unknown];
 }

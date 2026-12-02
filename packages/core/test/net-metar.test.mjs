@@ -41,7 +41,19 @@ test('newest report per station at or before the hour wins', () => {
         wind: { direction: '340', speed: '15', gust: '20' },
         temperature: '11.1',
         dewpoint: '0.6',
+        cover: null,
+        weather: null,
+        slpHpa: null,
     });
+});
+
+test('sky cover, present weather and sea-level pressure pass through when AWC sends them', () => {
+    const [entry] = latestMetarEntries([{ icaoId: 'KABC', obsTime: 1, lat: 1, lon: 2, cover: 'BKN', wxString: ' -TSRA BR ', slp: 1012.4 }], Date.now());
+    assert.equal(entry.cover, 'BKN');
+    assert.equal(entry.weather, '-TSRA BR');
+    assert.equal(entry.slpHpa, 1012.4);
+    const [blank] = latestMetarEntries([{ icaoId: 'KABC', obsTime: 1, lat: 1, lon: 2, cover: '', wxString: '  ', slp: Number.NaN }], Date.now());
+    assert.deepEqual([blank.cover, blank.weather, blank.slpHpa], [null, null, null]);
 });
 
 test('missing values become the strings the layer already handles', () => {

@@ -29,6 +29,7 @@ export {
     contourTexels,
     findPressureCenters,
     buildContourLines,
+    buildLevelContours,
     buildIsobarSet,
 } from './isobars.ts';
 export type { IsobarLevelGrid, IsobarTile, IsobarLine, PressureCenter, IsobarSet } from './isobars.ts';
@@ -73,13 +74,26 @@ export {
     makeRangeProbe,
     rangeProbe,
     countPublishedSteps,
+    probeSearch,
     findNewestRun,
     listRecentRuns,
+    runKey,
+    isRunComplete,
     stepIndexOf,
     activeStepList,
     chooseModelStep,
 } from './listing.ts';
-export type { ModelRunInfo, ModelProbe, ProbeResult, ModelStepSource, ChooseStepContext } from './listing.ts';
+export type {
+    ModelRunInfo,
+    ModelProbe,
+    ProbeResult,
+    ModelStepSource,
+    ChooseStepContext,
+    ModelRunMemory,
+    CountPublishedOptions,
+    FindNewestRunOptions,
+    ListRecentRunsOptions,
+} from './listing.ts';
 export {
     MAX_ENUMERATED_RUNS,
     RUN_PROBE_CONCURRENCY,

@@ -217,9 +217,7 @@ function normalizeCoCoRaHSFeature(rawFeature: unknown, index: number): CoCoRaHSF
 }
 
 export async function fetchCoCoRaHSReports(currentTimestamp?: string | null, config: ReportsConfig = {}): Promise<CoCoRaHSGeoJSON> {
-    const now = new Date(config.now?.() ?? Date.now());
-    const parsedDate = currentTimestamp ? parseTimestampUTC(currentTimestamp) : now;
-    const dateKey = toUtcDateKey(parsedDate ?? now);
+    const dateKey = getCoCoRaHSDateKey(currentTimestamp, config.now?.() ?? Date.now());
 
     const fetchForDate = async (requestedDateKey: string): Promise<{ type?: string; features?: unknown[] } | null> => {
         const params = new URLSearchParams({
@@ -260,13 +258,15 @@ export async function fetchCoCoRaHSReports(currentTimestamp?: string | null, con
     let payload = await fetchForDate(dateKey);
     let rawFeatures = Array.isArray(payload?.features) ? payload.features : [];
 
-    if (rawFeatures.length === 0) {
+    // In the first hours after 12Z the day holds only the earliest few reports; a map of those reads
+    // as broken, so the previous full day stands in until the new one fills.
+    if (rawFeatures.length < COCORAHS_MIN_REPORTS_FOR_DAY) {
         const previousDateKey = shiftUtcDays(dateKey, -1);
         const fallbackPayload = await fetchForDate(previousDateKey);
         const fallbackFeatures = Array.isArray(fallbackPayload?.features) ? fallbackPayload.features : [];
 
-        if (fallbackFeatures.length > 0) {
-            console.warn('[CoCoRaHS] Using previous report day because requested day returned no reports', {
+        if (fallbackFeatures.length > rawFeatures.length) {
+            console.warn('[CoCoRaHS] Using previous report day because the requested day is still filling', {
                 requestedDateKey: dateKey,
                 fallbackDateKey: previousDateKey,
                 featureCount: fallbackFeatures.length,
@@ -292,9 +292,19 @@ export async function fetchCoCoRaHSReports(currentTimestamp?: string | null, con
     };
 }
 
-export function getCoCoRaHSDateKey(currentTimestamp?: string | null): string {
-    const parsedDate = currentTimestamp ? parseTimestampUTC(currentTimestamp) : new Date();
-    return parsedDate ? toUtcDateKey(parsedDate) : toUtcDateKey(new Date());
+/** A full day nationally runs to some 11,000 reports; fewer than this means the day is still arriving. */
+export const COCORAHS_MIN_REPORTS_FOR_DAY = 500;
+
+/**
+ * Observers read their gauges at 7 am local, which IEM files under 12Z of that date. Before about 12Z
+ * the UTC date's reports do not exist yet, so the report day for a time is the date 12 hours earlier.
+ */
+export const COCORAHS_REPORT_DAY_LAG_MS = 12 * 60 * 60 * 1000;
+
+/** The CoCoRaHS report day (YYYY-MM-DD) for a timestamp, or for `nowMs` when it is missing or unparseable. */
+export function getCoCoRaHSDateKey(currentTimestamp?: string | null, nowMs: number = Date.now()): string {
+    const parsedDate = (currentTimestamp ? parseTimestampUTC(currentTimestamp) : null) ?? new Date(nowMs);
+    return toUtcDateKey(new Date(parsedDate.getTime() - COCORAHS_REPORT_DAY_LAG_MS));
 }
 
 /** Local storm reports and CoCoRaHS observations from the Iowa Environmental Mesonet. */

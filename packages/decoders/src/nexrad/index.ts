@@ -20,7 +20,7 @@ export {
 export { NEXRAD_SITES, NEXRAD_SITE_BY_ID, TDWR_SITES, TDWR_SITE_BY_ID } from './sites.ts';
 export type { NexradSite, NexradProduct } from './types.ts';
 export { ChunkSequence } from './decoder/chunks.ts';
-export { buildElevations, ownersOf, elevationMoments, momentReadiness, pickElevation } from './decoder/elevations.ts';
+export { buildElevations, ownersOf, elevationMoments, momentReadiness, pickElevation, sameTilt } from './decoder/elevations.ts';
 export type { ElevationPlan, ElevationComponent } from './decoder/elevations.ts';
 export { ElevationAssembler } from './decoder/elevationAssembler.ts';
 export type {

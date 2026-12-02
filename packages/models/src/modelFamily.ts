@@ -1,19 +1,18 @@
 import { fieldsForModel, getModelField, MODEL_PANES } from './catalog.ts';
-import { getDataset, type EnsembleProduct, type ModelId } from './datasets.ts';
+import { getDataset, MODEL_IDS, type EnsembleProduct, type ModelId } from './datasets.ts';
 import { offeredProducts } from './ensemble.ts';
-import { WAVE_MODELS } from './configs/families.ts';
 
+/**
+ * Presentation families share a picker entry, while keeping their native grids and run catalogs. A model
+ * joins a family through `familyOf` in its config; nothing here names one.
+ */
 export function modelFamily(model: ModelId): ModelId {
-    for (const [parent, wave] of Object.entries(WAVE_MODELS)) {
-        if (model === wave) return parent as ModelId;
-    }
-    return model;
+    return getDataset(model).familyOf ?? model;
 }
 
 export function familyModelIds(model: ModelId): readonly ModelId[] {
     const parent = modelFamily(model);
-    const wave = WAVE_MODELS[parent as keyof typeof WAVE_MODELS];
-    return wave ? [parent, wave] : [parent];
+    return [parent, ...MODEL_IDS.filter((id) => getDataset(id).familyOf === parent)];
 }
 
 export function familyPickerIds(ids: readonly ModelId[]): ModelId[] {

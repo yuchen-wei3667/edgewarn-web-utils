@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { projectionFor } from '../dist/projection/index.js';
 import { getDataset } from '../dist/datasets.js';
 import { ISOBAR_INTERVAL_HPA, ISOBAR_MAJOR_EVERY } from '../dist/limits.js';
-import { buildIsobarSet, findPressureCenters, smoothGrid } from '../dist/isobars.js';
+import { buildIsobarSet, buildLevelContours, findPressureCenters, smoothGrid } from '../dist/isobars.js';
+import { toHalf } from '@edgewarn/web-utils/grib2';
 
 const proj = projectionFor(getDataset('hrrr').grid);
 const NX = 200, NY = 140;
@@ -31,6 +32,27 @@ test('finds one Low and one High, in the right places and with their pressure', 
     assert.equal(highs.length, 1);
     assert.ok(Math.abs(lows[0].c - 60) <= 1 && Math.abs(lows[0].r - 70) <= 1);
     assert.ok(Math.abs(highs[0].c - 150) <= 1 && Math.abs(highs[0].r - 70) <= 1);
+});
+
+test('a dip between two lobes of a High is not a Low', () => {
+    const values = new Float32Array(NX * NY);
+    const bump = (x, y, cx, cy, amp) => amp * Math.exp(-(((x - cx) ** 2 + (y - cy) ** 2) / (2 * 14 ** 2)));
+    for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) values[y * NX + x] = 1020 + bump(x, y, 80, 70, 16) + bump(x, y, 120, 70, 16);
+    const centers = findPressureCenters({ nx: NX, ny: NY, factor: 3, values }, 24, 2, 8);
+    assert.equal(centers.filter((c) => c.kind === 'L').length, 0);
+    assert.equal(centers.filter((c) => c.kind === 'H').length >= 1, true);
+});
+
+test('a whole float16 level contours to isobars with centres, or to plain lines at an interval', () => {
+    const grid = synoptic();
+    const bits = new Uint16Array(NX * NY);
+    for (let k = 0; k < bits.length; k++) bits[k] = toHalf(grid.values[k] - 1000);
+    const isobars = buildLevelContours(bits, NX, NY, 3, 1000, undefined, proj);
+    assert.ok(isobars.lines.some((l) => l.value === 1008));
+    assert.deepEqual(isobars.centers.map((c) => c.kind).sort(), ['H', 'L']);
+    const plain = buildLevelContours(bits, NX, NY, 3, 1000, 4, proj);
+    assert.deepEqual(plain.centers, []);
+    assert.ok(plain.lines.every((l) => l.value % 4 === 0));
 });
 
 test('a ridge that is only the edge of the grid is not a High', () => {

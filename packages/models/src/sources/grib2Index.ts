@@ -49,7 +49,7 @@ export function makeGrib2IndexAdapter(parseText: (text: string) => IdxEntry[]): 
         return entries;
     };
     return {
-        async readInputs(req, { fetcher, check, onLoading }) {
+        async readInputs(req, { fetcher, check, onLoading, signal, priority, decodeLevel }) {
             const { dataset, product, minutes, selectors, step } = req; // A selector names the kind of object it reads; the dataset says which object that is.
             const fileOf = (source: ModelSource) => dataset.fileOf(source, product);
             const urls = new Map<ModelFile, string>();
@@ -87,30 +87,43 @@ export function makeGrib2IndexAdapter(parseText: (text: string) => IdxEntry[]): 
                 end: l.entry.end,
             }));
             onLoading?.(`Loading forecast inputs: 0 of ${ranges.length}`);
-            const { bytes, fetched } = await fetcher.readRanges(ranges, check, (done, total) => {
-                onLoading?.(
-                    done >= total
-                        ? 'Decoding forecast inputs'
-                        : `Loading forecast inputs: ${done} of ${total}`,
-                );
-            });
+            const { bytes, fetched } = await fetcher.readRanges(
+                ranges,
+                check,
+                (done, total) => {
+                    onLoading?.(
+                        done >= total
+                            ? 'Decoding forecast inputs'
+                            : `Loading forecast inputs: ${done} of ${total}`,
+                    );
+                },
+                signal,
+                priority,
+            );
             check();
 
             let grid: ModelGrid | null = null;
             const levels: LevelGrid[] = located.map((l, k) => {
                 onLoading?.(`Decoding forecast inputs: ${k + 1} of ${located.length}`);
                 const alias = componentAlias(dataset, l.sel);
-                const transform = composeTransforms(alias?.transform, l.sel.transform);
-                const res = decodeGrib2ToLevels(bytes[k], {
-                    // Standard deviations are differences: apply unit scaling, never an absolute-value offset.
-                    transform: product === 'sprd' ? { scale: Math.abs(transform?.scale ?? 1) } : transform,
-                    levels: [req.level],
-                    factors: dataset.factors,
-                    reducer: l.sel.reducer ?? req.reducer,
-                    validMax: l.sel.validMax,
-                });
+                const composed = composeTransforms(alias?.transform, l.sel.transform);
+                // Standard deviations are differences: apply unit scaling, never an absolute-value offset.
+                const transform = product === 'sprd' ? { scale: Math.abs(composed?.scale ?? 1) } : composed;
+                const reducer = l.sel.reducer ?? req.reducer;
+                const decode = (levels: readonly number[]) =>
+                    decodeGrib2ToLevels(bytes[k], {
+                        transform,
+                        levels: [...levels],
+                        factors: dataset.factors,
+                        reducer,
+                        validMax: l.sel.validMax,
+                    });
+                const key = `${l.url}@${l.entry.start}-${l.entry.end ?? ''}|${JSON.stringify(transform ?? null)}|${reducer}|${l.sel.validMax ?? ''}`;
+                const res = decodeLevel
+                    ? decodeLevel(key, decode)
+                    : (({ grid, levels }) => ({ grid, level: levels[0] }))(decode([req.level]));
                 grid = res.grid;
-                return res.levels[0];
+                return res.level;
             });
             const reads: ModelFieldRead[] = ranges.map((r) => ({ url: r.url, start: r.start, end: r.end }));
             return { grid: grid!, levels, reads, fetched };

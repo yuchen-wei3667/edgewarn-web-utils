@@ -1,4 +1,5 @@
 import type { MrmsFamily, MrmsGroup, PoolMode } from './catalog-types.ts';
+import { PRECIP_TYPE_PRODUCT } from './precip-type.ts';
 
 /**
  * Hand-maintained product knowledge. The generator only writes the catalog rows (catalog-data.ts) and never
@@ -75,6 +76,8 @@ const SINGLES: Record<string, ProductSpec> = {
     'MergedReflectivityQCComposite_00.50': refl('Composite Reflectivity (QC)', { legacyIds: ['MRMS_MergedReflectivityQC'] }),
     'MergedReflectivityQComposite_00.50': refl('Composite Reflectivity (Q)'),
     'ReflectivityAtLowestAltitude_00.50': refl('Reflectivity at Lowest Altitude (unmerged)'),
+    // Derived (precip-type.ts): fused values are type * span + dBZ; the colormap's segments make the shader blend dBZ within a type only.
+    [PRECIP_TYPE_PRODUCT]: { label: 'Composite Reflectivity by Precipitation Type', group: 'reflectivity', units: 'dBZ', colormap: 'MRMS_PrecipTypeReflectivity' },
 
     'Reflectivity_0C_00.50': { label: 'Reflectivity at 0 °C', group: 'isothermal', units: 'dBZ', colormap: 'reflectivity', ...HIDE_NONPOSITIVE, legacyIds: ['MRMS_ReflectivityAt0C'] },
     'Reflectivity_-5C_00.50': { label: 'Reflectivity at -5 °C', group: 'isothermal', units: 'dBZ', colormap: 'reflectivity', ...HIDE_NONPOSITIVE, legacyIds: ['MRMS_ReflectivityAtM5C'] },
@@ -96,8 +99,9 @@ const SINGLES: Record<string, ProductSpec> = {
     'H60_Above_-20C_00.50': { label: 'Height of 60 dBZ above -20 °C', group: 'hail', ...KM_SHOWN_AS_M },
     'H60_Above_0C_00.50': { label: 'Height of 60 dBZ above 0 °C', group: 'hail', ...KM_SHOWN_AS_M },
 
-    'MergedAzShear_0-2kmAGL_00.50': { label: 'Azimuthal Shear, 0-2 km AGL', group: 'rotation', units: '10⁻³ s⁻¹', colormap: 'AzShear', pool: 'maxAbs', sentinels: SENTINELS_KEEP_M3, ...HIDE_NONPOSITIVE, legacyIds: ['MRMS_MergedAzShear_0-2kmAGL'] },
-    'MergedAzShear_3-6kmAGL_00.50': { label: 'Azimuthal Shear, 3-6 km AGL', group: 'rotation', units: '10⁻³ s⁻¹', colormap: 'AzShear', pool: 'maxAbs', sentinels: SENTINELS_KEEP_M3, ...HIDE_NONPOSITIVE, legacyIds: ['MRMS_MergedAzShear_3-6kmAGL'] },
+    // Shear is signed: negative is anticyclonic, so only exact zero (no shear) is hidden, and the scale diverges.
+    'MergedAzShear_0-2kmAGL_00.50': { label: 'Azimuthal Shear, 0-2 km AGL', group: 'rotation', units: '10⁻³ s⁻¹', colormap: 'AzShearDiverging', pool: 'maxAbs', sentinels: SENTINELS_KEEP_M3, hideValues: [0], legacyIds: ['MRMS_MergedAzShear_0-2kmAGL'] },
+    'MergedAzShear_3-6kmAGL_00.50': { label: 'Azimuthal Shear, 3-6 km AGL', group: 'rotation', units: '10⁻³ s⁻¹', colormap: 'AzShearDiverging', pool: 'maxAbs', sentinels: SENTINELS_KEEP_M3, hideValues: [0], legacyIds: ['MRMS_MergedAzShear_3-6kmAGL'] },
 
     'VIL_00.50': { label: 'Vertically Integrated Liquid', group: 'vil', units: 'kg/m²', colormap: 'VIL/VII', ...HIDE_NONPOSITIVE, legacyIds: ['MRMS_VIL'] },
     'VII_00.50': { label: 'Vertically Integrated Ice', group: 'vil', units: 'kg/m²', colormap: 'VIL/VII', ...HIDE_NONPOSITIVE, legacyIds: ['MRMS_VII'] },

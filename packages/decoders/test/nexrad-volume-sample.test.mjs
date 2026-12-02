@@ -111,8 +111,10 @@ test('bands pad the shapes\' span, stay inside the radar and are covered by a wi
     assert.ok(!bandCovers(band, { nearM: 80_000, farM: 145_000 }));
 });
 
-test('tilts at one angle are one elevation; angles further apart than 0.3 degrees are two', () => {
-    const tilt = (moment, elevation, elevationNumber) => ({ moment, product: 'x', header: { elevation, elevationNumber, vcp: 212 } });
-    const groups = groupTilts([tilt('VEL', 0.5, 2), tilt('REF', 0.5, 1), tilt('REF', 1.3, 3), tilt('ZDR', 0.5, 1)]);
-    assert.deepEqual(groups.map((g) => [g.nominalAngle, g.moments, g.cuts]), [[0.5, ['REF', 'VEL', 'ZDR'], [1, 2]], [1.3, ['REF'], [3]]]);
+test('the products of one cut are one elevation, keyed by elevation number like the Level II ids', () => {
+    // Real numbering (KTLX VCP 212, MESO-SAILS): a split cut's S and D sweeps share one elevation number.
+    const tilt = (moment, elevation, elevationNumber, startMs) => ({ moment, product: 'x', header: { elevation, elevationNumber, vcp: 212 }, startMs });
+    const groups = groupTilts([tilt('VEL', 0.5, 1, 100), tilt('REF', 0.5, 1, 100), tilt('REF', 1.3, 4, 240), tilt('VEL', 1.3, 4, 260), tilt('ZDR', 0.5, 1, 100)]);
+    assert.deepEqual(groups.map((g) => [g.id, g.nominalAngle, g.moments, g.cuts, g.startMs]), [[0, 0.5, ['REF', 'VEL', 'ZDR'], [1], 100], [3, 1.3, ['REF', 'VEL'], [4], 240]]);
+    assert.equal('startMs' in groupTilts([{ moment: 'REF', product: 'x', header: { elevation: 0.5, elevationNumber: 1 } }])[0], false);
 });
