@@ -320,3 +320,15 @@ export type {
 } from './storm-queries.ts';
 export { catalogTokens, buildCatalogIndex, searchCatalog, catalogItemFromSource } from './catalog-search.ts';
 export type { CatalogBox, CatalogItem, CatalogQuery, CatalogHit, CatalogIndex } from './catalog-search.ts';
+export {
+    IEM_COMPOSITE_SOURCE,
+    IEM_COMPOSITE_START,
+    iemCompositeTime,
+    iemCompositeUrl,
+    iemCompositeLatestUrl,
+    iemWorldFileUrl,
+    parseWorldFile,
+    iemCompositeGrid,
+    iemCompositeValue,
+} from './clients/iem-composite.ts';
+export type { IemCompositeProduct, IemCompositeGrid } from './clients/iem-composite.ts';
