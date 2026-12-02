@@ -63,6 +63,8 @@ export {
     getCoCoRaHSDateKey,
     IEM_LSR_ENDPOINT,
     COCORAHS_ENDPOINT,
+    COCORAHS_MIN_REPORTS_FOR_DAY,
+    COCORAHS_REPORT_DAY_LAG_MS,
 } from './clients/reports.ts';
 export type { ReportsConfig, FetchLSRParams, LSRBounds } from './clients/reports.ts';
 export {

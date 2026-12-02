@@ -36,7 +36,7 @@ test('exports the documented runtime names', () => {
     assert.deepEqual(Object.keys(c).sort(), [
         'colormapStops', 'createColormapTextureData', 'extractColormaps', 'findColormapByKey', 'formatLegendValue',
         'getColormapTicks', 'isValidRgb', 'mapValueToRgba', 'normalizeColormapKey', 'palColorAt', 'palTableValue',
-        'palToColormap', 'parsePal', 'thinColormapTicks',
+        'palToColormap', 'parsePal', 'thinColormapTicks', 'tickText',
     ]);
 });
 
@@ -120,4 +120,13 @@ test('legend ticks are rounded to 1, 2 or 5 steps, uniform blocks use thresholds
     assert.deepEqual(c.thinColormapTicks(ticks, 4).map((t) => t.value), [0, 30, 60, 90]);
     assert.equal(c.formatLegendValue(5), '5');
     assert.equal(c.formatLegendValue(2.55), '2.5');
+});
+
+test('a segmented scale gets one named tick centred on each segment', () => {
+    const packed = { ...smooth, range: [0, 170], segments: [{ label: 'Rain', value: 0 }, { label: 'Snow', value: 85 }] };
+    const ticks = c.getColormapTicks(packed);
+    assert.deepEqual(ticks, [{ value: 42.5, percent: 25, label: 'Rain' }, { value: 127.5, percent: 75, label: 'Snow' }]);
+    assert.deepEqual(ticks.map(c.tickText), ['Rain', 'Snow']);
+    assert.equal(c.tickText({ value: 2.55, percent: 0 }), '2.5');
+    assert.deepEqual(c.getColormapTicks({ ...packed, range: [0, 0] }), [{ value: 0, percent: 0 }]);
 });

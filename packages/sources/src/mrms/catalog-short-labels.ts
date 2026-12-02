@@ -18,6 +18,7 @@ const EXACT: Record<string, string> = {
     'MergedReflectivityQCComposite_00.50': 'Composite (QC)',
     'MergedReflectivityQComposite_00.50': 'Composite (Q)',
     'ReflectivityAtLowestAltitude_00.50': 'Lowest alt. (unmerged)',
+    PrecipTypeReflectivity: 'PTYPE',
     'MESH_00.50': 'MESH',
     'POSH_00.50': 'POSH',
     'SHI_00.50': 'SHI',

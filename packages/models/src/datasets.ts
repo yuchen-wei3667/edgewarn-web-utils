@@ -133,6 +133,8 @@ export interface ModelDataset {
     access: ModelAccess;
     /** Pages the model may be offered on. */
     surfaces: readonly ModelSurface[];
+    /** The model whose picker entry this one joins (see `ModelDatasetConfig.familyOf`). */
+    familyOf?: ModelId;
     /** Where the bytes come from (config default applied). */
     source: ModelDataSource;
     /** Where the meteogram reads whole-run point series, when anywhere. */

@@ -30,6 +30,7 @@ export const gefsWave = defineDataset({
     access: { corsVerifiedOn: '2026-11-01' },
     source: { kind: 'grib2-index', dialect: 'wgrib2', jpeg2000: true },
     surfaces: ['viewer'],
+    familyOf: 'gefs',
     bucket: GEFS_BUCKET,
     objects: {
         mean: object(() => 'mean'),

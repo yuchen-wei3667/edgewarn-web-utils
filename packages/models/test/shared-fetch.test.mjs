@@ -107,19 +107,124 @@ test('all consumers cancelling while queued prevents a network request and allow
 });
 
 test('late consumers receive current shared progress instead of restarting at zero', async () => {
-    const storedFirst = deferred(), finish = deferred();
+    const started = deferred(), finish = deferred();
     const memory = cache();
-    let puts = 0;
-    const fetcher = new ModelFetcher({ cache: { get: key => memory.get(key), put: async (key, value) => {
-        if (++puts === 1) { storedFirst.resolve(); await finish.promise; }
-        await memory.put(key, value);
-    } }, fetch: async () => new Response(new Uint8Array(8), { status: 206 }) });
+    memory.put('https://source.test/frame@0-3', new Uint8Array(4)); // the first range is already stored
+    const fetcher = new ModelFetcher({ cache: memory, fetch: async () => {
+        started.resolve(); await finish.promise;
+        return new Response(new Uint8Array(4), { status: 206 });
+    } });
     const owner = fetcher.readRanges(ranges);
-    await storedFirst.promise;
+    await started.promise;
     const progress = [];
     const other = fetcher.readRanges(ranges, undefined, (done, total) => progress.push([done, total]));
     assert.deepEqual(progress, [[1, 2]]);
     finish.resolve();
     await Promise.all([owner, other]);
     assert.deepEqual(progress, [[1, 2], [2, 2]]);
+});
+
+test('fetch places go to the most urgent waiter, then to the earliest', async () => {
+    const fetcher = new ModelFetcher({ cache: cache(), concurrency: 1 });
+    const release = deferred(), order = [];
+    const busy = fetcher.slot(() => release.promise);
+    const waiting = [['a', 2], ['b', 2.01], ['c', 0], ['d', 2]].map(([name, priority]) => fetcher.slot(async () => { order.push(name); }, priority));
+    release.resolve();
+    await busy;
+    await Promise.all(waiting);
+    assert.deepEqual(order, ['c', 'a', 'd', 'b']);
+});
+
+test('a read asks for its fetch place at the priority of its most urgent consumer', async () => {
+    const calls = [], release = deferred();
+    const fetcher = new ModelFetcher({ cache: cache(), concurrency: 1, fetch: async (url) => { calls.push(url); return new Response(new Uint8Array(4), { status: 206 }); } });
+    const busy = fetcher.slot(() => release.promise);
+    const at = (name) => [{ url: `https://source.test/${name}`, start: 0, end: 3 }];
+    const reads = [fetcher.readRanges(at('late'), undefined, undefined, undefined, 2), fetcher.readRanges(at('shared'), undefined, undefined, undefined, 2),
+        fetcher.readRanges(at('middle'), undefined, undefined, undefined, 1), fetcher.readRanges(at('shared'), undefined, undefined, undefined, 0)];
+    await new Promise((r) => setTimeout(r, 10));
+    release.resolve();
+    await busy;
+    await Promise.all(reads);
+    assert.deepEqual(calls, ['https://source.test/shared', 'https://source.test/middle', 'https://source.test/late']);
+});
+
+/** A cache double that records puts and serves nothing. */
+function recordingCache() {
+    const puts = [];
+    return { puts, get: async () => null, put: async (key, bytes) => { puts.push({ key, bytes: bytes.byteLength }); } };
+}
+const checkOf = (c) => () => { if (c.signal.aborted) throw new ModelCancelled(); };
+async function until(fn, ms = 2000) {
+    const t0 = Date.now();
+    while (!fn()) {
+        if (Date.now() - t0 > ms) throw new Error('condition not met in time');
+        await new Promise((r) => setTimeout(r, 2));
+    }
+}
+
+test('a shared read continues for its other consumer when one consumer aborts', async () => {
+    const gate = deferred(), signals = [];
+    const fetch = async (_u, init = {}) => { signals.push(init.signal ?? null); await gate.promise; return new Response(new Uint8Array(8), { status: 206 }); };
+    const memory = recordingCache();
+    const fetcher = new ModelFetcher({ cache: memory, fetch, concurrency: 4 });
+    const a = new AbortController(), b = new AbortController();
+    const one = [{ url: 'https://source.test/frame', start: 0, end: 7 }];
+    const pa = fetcher.readRanges(one, checkOf(a), undefined, a.signal);
+    const pb = fetcher.readRanges(one, checkOf(b), undefined, b.signal);
+    await until(() => signals.length > 0);
+    a.abort();
+    assert.equal(signals[0].aborted, false, "one consumer's abort does not end a read another consumer still wants");
+    gate.resolve();
+    const result = await pb;
+    assert.equal(result.bytes[0].length, 8, 'the surviving consumer receives the bytes');
+    await assert.rejects(pa, ModelCancelled);
+    assert.deepEqual(memory.puts.map((p) => p.bytes), [8], 'the surviving read is still cached');
+});
+
+test('aborting every consumer aborts the shared fetch and the read rejects as cancelled', async () => {
+    const gate = deferred(), signals = [];
+    const fetch = async (_u, init = {}) => {
+        signals.push(init.signal ?? null);
+        const aborted = new Promise((_, reject) => init.signal?.addEventListener('abort',
+            () => reject(new DOMException('The operation was aborted.', 'AbortError')), { once: true }));
+        await Promise.race([gate.promise, aborted]);
+        return new Response(new Uint8Array(8), { status: 206 });
+    };
+    const memory = recordingCache();
+    const fetcher = new ModelFetcher({ cache: memory, fetch, concurrency: 4 });
+    const a = new AbortController(), b = new AbortController();
+    const one = [{ url: 'https://source.test/frame', start: 0, end: 7 }];
+    const pa = fetcher.readRanges(one, checkOf(a), undefined, a.signal);
+    const pb = fetcher.readRanges(one, checkOf(b), undefined, b.signal);
+    await until(() => signals.length > 0);
+    a.abort();
+    b.abort();
+    assert.equal(signals[0].aborted, true, 'the shared fetch signal aborts');
+    await assert.rejects(pa, ModelCancelled);
+    await assert.rejects(pb, ModelCancelled);
+    assert.deepEqual(memory.puts, [], 'an aborted read is never written to the cache');
+    gate.resolve();
+});
+
+test('a read requested after every earlier consumer aborted starts a fresh fetch instead of joining the dead one', async () => {
+    const gate = deferred();
+    const fetch = async (_u, init = {}) => {
+        if (init.signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
+        return new Response(new Uint8Array(4), { status: 206 });
+    };
+    const fetcher = new ModelFetcher({ cache: recordingCache(), fetch, concurrency: 1 });
+    const busy = fetcher.slot(() => gate.promise);
+    const one = [{ url: 'https://source.test/frame', start: 0, end: 3 }];
+    const a = new AbortController(), b = new AbortController();
+    const pa = fetcher.readRanges(one, checkOf(a), undefined, a.signal);
+    pa.catch(() => {});
+    await new Promise((r) => setTimeout(r, 5));
+    a.abort();
+    await new Promise((r) => setTimeout(r, 5));
+    const pb = fetcher.readRanges(one, checkOf(b), undefined, b.signal);
+    gate.resolve();
+    await busy;
+    assert.equal((await pb).bytes[0].length, 4, 'the live consumer gets bytes');
+    await assert.rejects(pa, ModelCancelled);
 });

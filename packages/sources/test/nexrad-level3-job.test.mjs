@@ -93,3 +93,31 @@ test('level 3 vcp read posts the elevations and no frame, and fails on a volume 
     assert.equal(messages[0].selected, null);
     await assert.rejects(readLevel3Vcp(job([]), deps(level3Fetch({}), [])), /no products for this volume/);
 });
+
+test('level 3 job: a SAILS repeat reads its own N0 product, stamped with its own start', async () => {
+    const repeat = { ...products, TLX_N0G_2026_10_20_00_10_59: VEL };
+    const calls = [], messages = [], state = { bytesRead: 0 };
+    const sails = { ...job(['VEL'], 0.5), source: { kind: 'level3', scan: '20261020-001059' } };
+    await runLevel3Job(sails, deps(level3Fetch(repeat, calls), messages), state);
+    assert.deepEqual(messages.map((m) => m.type), ['revision']);
+    assert.deepEqual(calls.map((c) => c.key), ['TLX_N0G_2026_10_20_00_10_59', 'TLX_N0G_2026_10_20_00_10_59']);
+    // The fixture's header says elevation number 2 and a volume start of its own: the repeat's start.
+    assert.equal(messages[0].elevationId, 1);
+    assert.equal(messages[0].field.scanTimeMs, Date.UTC(2026, 9, 20, 0, 9, 35));
+    await assert.rejects(
+        runLevel3Job({ ...sails, source: { kind: 'level3', scan: '20261020-001200' } }, deps(level3Fetch(repeat), []), state),
+        /Level III has no VEL for this scan/,
+    );
+});
+
+test('level 3 job: a higher tilt is stamped with its generation time less the product lag, never before the volume', async () => {
+    // ZDR is N1X: not the lowest tilt, so its start comes from the generation time in its header.
+    const messages = [], state = { bytesRead: 0 };
+    await runLevel3Job(job(['ZDR'], 0.5), deps(level3Fetch(products), messages), state);
+    const revision = messages.find((m) => m.type === 'revision');
+    const view = new DataView(ZDR.buffer, ZDR.byteOffset);
+    const generatedMs = (view.getUint16(46) - 1) * 86_400_000 + view.getUint32(48) * 1000;
+    const volumeMs = (view.getUint16(40) - 1) * 86_400_000 + view.getUint32(42) * 1000;
+    assert.equal(revision.field.scanTimeMs, Math.max(volumeMs, generatedMs - 15_000));
+    assert.equal(messages[0].elevations.find((e) => e.id === revision.elevationId).startMs, revision.field.scanTimeMs);
+});

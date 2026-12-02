@@ -61,8 +61,20 @@ export function momentReadiness(plan: ElevationPlan, moment: string, doneCuts: R
     return 'pending';
 }
 
-/** Pick the elevation whose nominal angle is nearest `target` among those carrying `moment`. */
-export function pickElevation(plans: ElevationPlan[], moment: string, target: number): ElevationPlan | null {
+/** Scans whose nominal angles differ by less than this are the same tilt scanned again (SAILS, MRLE). */
+const SAME_TILT_DEGREES = 0.3;
+export const sameTilt = (a: number, b: number): boolean => Math.abs(a - b) < SAME_TILT_DEGREES;
+
+/**
+ * Pick the elevation whose nominal angle is nearest `target` among those carrying `moment`, then the `occurrence`-th
+ * scan of that tilt in the volume (0 is the first). Null when the volume scans it fewer times.
+ */
+export function pickElevation(
+    plans: ElevationPlan[],
+    moment: string,
+    target: number,
+    occurrence = 0,
+): ElevationPlan | null {
     let best: ElevationPlan | null = null;
     let bestGap = Infinity;
     for (const plan of plans) {
@@ -70,5 +82,9 @@ export function pickElevation(plans: ElevationPlan[], moment: string, target: nu
         const gap = Math.abs(plan.nominalAngle - target);
         if (gap < bestGap - 1e-9) { best = plan; bestGap = gap; }
     }
-    return best;
+    if (!best || occurrence === 0) return best;
+    const tilt = best.nominalAngle;
+    return (
+        plans.filter((plan) => ownersOf(plan, moment).length && sameTilt(plan.nominalAngle, tilt))[occurrence] ?? null
+    );
 }

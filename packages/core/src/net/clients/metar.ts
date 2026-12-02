@@ -12,6 +12,9 @@ export interface AwcMetarRow {
     wgst?: number | null;
     lat?: number;
     lon?: number;
+    cover?: string | null;
+    wxString?: string | null;
+    slp?: number | null;
 }
 
 const HOUR_MS = 3_600_000;
@@ -70,5 +73,8 @@ export function latestMetarEntries(rows: AwcMetarRow[], untilMs: number): MetarE
         },
         temperature: numberText(row.temp),
         dewpoint: numberText(row.dewp),
+        cover: typeof row.cover === 'string' && row.cover ? row.cover : null,
+        weather: typeof row.wxString === 'string' && row.wxString.trim() ? row.wxString.trim() : null,
+        slpHpa: typeof row.slp === 'number' && Number.isFinite(row.slp) ? row.slp : null,
     }));
 }

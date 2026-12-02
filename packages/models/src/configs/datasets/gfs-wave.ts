@@ -16,6 +16,7 @@ export const gfsWave = defineDataset({
     access: { corsVerifiedOn: '2026-11-01' },
     source: { kind: 'grib2-index', dialect: 'wgrib2', jpeg2000: true },
     surfaces: ['viewer'],
+    familyOf: 'gfs',
     bucket: GFS_BUCKET,
     objects: {
         wave: {

@@ -81,6 +81,7 @@ test('public runtime surface matches the decoding-only contract',async()=>{
         'radarQuad',
         'rangeVerdict',
         'readVcpFromPrefix',
+        'sameTilt',
         'sample',
         'shaderGeometryFloat32',
         'slantRangeOf',

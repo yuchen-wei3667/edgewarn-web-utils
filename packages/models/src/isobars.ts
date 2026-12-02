@@ -254,7 +254,7 @@ export function contourTexels(
     return out;
 }
 
-/** High and Low centres: extremes of a window that also stand out from its rim. */
+/** High and Low centres: extremes of a window that also stand out from every texel of its rim, so they enclose a closed system. */
 export function findPressureCenters(
     grid: IsobarLevelGrid,
     radius: number,
@@ -288,20 +288,18 @@ export function findPressureCenters(
         }
         return out;
     };
-    const rimMean = (c: number, r: number): number => {
-        let sum = 0,
-            n = 0;
+    /** The rim value nearest the centre's own pressure: the lowest rim texel for a Low, the highest for a High. */
+    const rimNearest = (c: number, r: number, pickMax: boolean): number => {
+        let best = Number.NaN;
         for (let a = 0; a < 16; a++) {
             const x = Math.round(c + radius * Math.cos((a * Math.PI) / 8));
             const y = Math.round(r + radius * Math.sin((a * Math.PI) / 8));
             if (x < 0 || y < 0 || x >= nx || y >= ny) continue;
             const v = values[y * nx + x];
-            if (!Number.isNaN(v)) {
-                sum += v;
-                n++;
-            }
+            if (Number.isNaN(v)) continue;
+            if (Number.isNaN(best) || (pickMax ? v > best : v < best)) best = v;
         }
-        return n ? sum / n : Number.NaN;
+        return best;
     };
     const found: { c: number; r: number; kind: 'H' | 'L'; strength: number }[] = [];
     for (const kind of ['H', 'L'] as const) {
@@ -310,7 +308,8 @@ export function findPressureCenters(
             for (let c = edge; c < nx - edge; c++) {
                 const v = values[r * nx + c];
                 if (Number.isNaN(v) || v !== extreme[r * nx + c]) continue;
-                const rim = rimMean(c, r);
+                // The whole rim must be higher (Low) or lower (High): a dip inside a High has lower pressure on one side of its rim.
+                const rim = rimNearest(c, r, kind === 'H');
                 const depth = kind === 'H' ? v - rim : rim - v;
                 if (!(depth >= prominence)) continue;
                 // A flat top ties across several texels: keep the first one found.
@@ -382,6 +381,27 @@ function projectContourLines(
 }
 
 /** Isobars and Highs/Lows for a pressure grid already in hPa. */
+/**
+ * Contours of one whole level grid (float16 bits, one channel, as a worker holds it before cutting tiles):
+ * `interval` lines in display units (stored + `offset`), or, without an interval, isobars with Highs and Lows.
+ */
+export function buildLevelContours(
+    data: Uint16Array,
+    nx: number,
+    ny: number,
+    factor: number,
+    offset: number,
+    interval: number | undefined,
+    proj: GridProjection,
+): { lines: { value: number; major: boolean; coordinates: [number, number][] }[]; centers: PressureCenter[] } {
+    const values = new Float32Array(nx * ny);
+    for (let k = 0; k < values.length; k++) values[k] = fromHalf(data[k]) + offset;
+    const grid: IsobarLevelGrid = { nx, ny, factor, values };
+    if (interval) return { lines: buildContourLines(grid, proj, interval), centers: [] };
+    const { lines, centers } = buildIsobarSet(grid, proj);
+    return { lines: lines.map(({ hpa, ...line }) => ({ ...line, value: hpa })), centers };
+}
+
 export function buildIsobarSet(grid: IsobarLevelGrid, proj: GridProjection): IsobarSet {
     const smooth = { ...grid, values: smoothGrid(grid.values, grid.nx, grid.ny, ISOBAR_SMOOTH_PASSES) };
     const toLngLat = (x: number, y: number): [number, number] => {

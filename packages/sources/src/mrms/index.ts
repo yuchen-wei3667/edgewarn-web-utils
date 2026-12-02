@@ -26,7 +26,21 @@ export {
     reconcileCatalog,
     describeProduct,
     shortLabelFor,
+    mrmsValueText,
 } from './catalog.ts';
+export {
+    PRECIP_TYPE_PRODUCT,
+    PRECIP_TYPE_INPUTS,
+    PRECIP_TYPE_SPAN,
+    PRECIP_TYPES,
+    PRECIP_TYPE_PACKING,
+    mrmsSourceDir,
+    mrmsInputDirs,
+    precipFlagStamps,
+    describePrecipTypeValue,
+    fusePrecipTypeTile,
+} from './precip-type.ts';
+export type { PrecipTypePacking, PrecipTypeTile } from './precip-type.ts';
 export type { MrmsGroup, MrmsProduct, MrmsFamily, MrmsCatalogRow, PoolMode } from './catalog.ts';
 export {
     LIGHTNING_PRODUCTS,

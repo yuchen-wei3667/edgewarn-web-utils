@@ -14,8 +14,15 @@ export const NEXRAD_LIMITS = {
     level3Tilts: 4,
     /** The product whose key marks a Level III volume as published: the last tilt's reflectivity, so all four tilts exist. */
     level3IndexProduct: 'N3B',
+    /** The product listed for the lowest tilt's scans: each SAILS repeat publishes one under its own start time. */
+    level3LowTiltProduct: 'N0B',
     /** Bytes read to get a Level III product's header (WMO line, message header and product description block). */
     level3ProbeBytes: 256,
+    /**
+     * A Level III product is generated this long after its cut starts: the reflectivity cut's own sweep (12 to 16 s in
+     * storm VCPs) plus about 2 s of processing. Measured on KTLX VCP 212.
+     */
+    level3ProductLagMs: 15_000,
     /** Never list more UTC days than this to fill the timeline. */
     maxArchiveDays: 3,
     /** Volume ids in the chunk bucket run 1-999 and wrap. */

@@ -1,6 +1,12 @@
 import { listS3Pages } from '@edgewarn/web-utils/net';
 import { TtlMap } from './internal/ttl-map.ts';
-import { MODEL_PROBE_ATTEMPTS, MODEL_PROBE_RETRY_MS, MODEL_RUN_LOOKBACK } from './limits.ts';
+import {
+    MODEL_PROBE_ATTEMPTS,
+    MODEL_PROBE_FANOUT,
+    MODEL_PROBE_RETRY_MS,
+    MODEL_RUN_DISCOVERY_WINDOW,
+    MODEL_RUN_LOOKBACK,
+} from './limits.ts';
 import type { ModelDataset, ModelFile } from './datasets.ts';
 import { probeUrlFor } from './sources/probe.ts';
 
@@ -50,6 +56,29 @@ export class ModelHostError extends Error {
     }
 }
 
+/**
+ * What listing remembers between calls, injected by the caller (the website keeps it in localStorage across loads):
+ * runs already counted, keyed by `runKey`, and the datasets whose run listing takes more than one page. Leave it out
+ * and every run is asked afresh.
+ */
+export interface ModelRunMemory {
+    getRun(key: string): ModelRunInfo | undefined;
+    /** A count never shrinks within a run, so an implementation keeps the larger `published`. */
+    setRun(key: string, info: ModelRunInfo): void;
+    isMultiPageDataset?(datasetId: string): boolean;
+    markMultiPageDataset?(datasetId: string): void;
+}
+
+/** The key a run is remembered under: dataset, storm (hurricane models) and init time. */
+export const runKey = (datasetId: string, storm: string | null | undefined, initMs: number): string =>
+    `${datasetId}|${storm ?? ''}|${initMs}`;
+
+/** Every step of the run is out, so listing it again can only repeat the answer. */
+export const isRunComplete = (info: ModelRunInfo): boolean => info.published >= info.maxSteps + 1;
+
+/** Listings that took more than one page; their datasets are told to the run memory. */
+const multiPageListings = new WeakSet<ReadonlySet<string>>();
+
 const pad = (n: number, w = 2) => String(n).padStart(w, '0');
 
 export const floorHour = (ms: number): number => Math.floor(ms / HOUR_MS) * HOUR_MS;
@@ -92,12 +121,15 @@ export function makeRangeProbe(
     const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
     const listKeys = async (baseUrl: string, prefix: string, signal?: AbortSignal) => {
         const keys = new Set<string>();
+        let pages = 0;
         // `cache: 'no-store'` as for the probes: a run's listing changes every few minutes while it publishes.
         const fetcher: typeof fetch = (input, init) =>
             (options.fetch ?? fetch)(input, { ...init, cache: 'no-store' });
         await listS3Pages(baseUrl, { prefix }, { fetcher, signal, label: 'Model run' }, (page) => {
+            pages++;
             for (const object of page.objects) keys.add(object.key);
         });
+        if (pages > 1) multiPageListings.add(keys);
         return keys;
     };
     const text = async (url: string, signal?: AbortSignal): Promise<string | null> => {
@@ -155,9 +187,34 @@ async function published(probe: ModelProbe, url: string, signal?: AbortSignal): 
 }
 
 /**
+ * Whether one object is out, asked as a listing of its own key where the host lists: an unpublished object is then
+ * a 200 with no contents rather than a 404, which the browser would log in red on every visit while the newest cycle
+ * is not out yet (GEM on Open-Meteo). Null when the probe cannot list or the listing fails; the caller then asks the
+ * object itself.
+ */
+async function keyListed(probe: ModelProbe, url: string, signal?: AbortSignal): Promise<boolean | null> {
+    if (!probe.listKeys) return null;
+    const parsed = new URL(url);
+    const key = decodeURIComponent(parsed.pathname.slice(1));
+    try {
+        return (await probe.listKeys(parsed.origin, key, signal)).has(key);
+    } catch (error) {
+        if ((error as Error)?.name === 'AbortError') throw error;
+        return null;
+    }
+}
+
+export interface CountPublishedOptions {
+    /** The run is a candidate for the newest one, so it may well not be out yet. */
+    newest?: boolean;
+    /** Told when a dataset's run listing takes more than one page. */
+    runs?: ModelRunMemory;
+}
+
+/**
  * Count the published steps of a run: the highest published file index plus one. Files are published
- * in order, so a binary search over the run's file indices (all of them, or only the ones the run
- * has, for a model whose steps thin out) finds the last one in a handful of probes.
+ * in order, so a search over the run's file indices (all of them, or only the ones the run has, for a
+ * model whose steps thin out) finds the last one in a handful of probes.
  */
 export async function countPublishedSteps(
     dataset: ModelDataset,
@@ -165,6 +222,7 @@ export async function countPublishedSteps(
     probe: ModelProbe,
     signal?: AbortSignal,
     knownAtLeast = 0,
+    options: CountPublishedOptions = {},
 ): Promise<number> {
     const indices = dataset.fileIndices(runCycle(initMs));
     if (dataset.source.kind === 'om' && probe.text) {
@@ -173,6 +231,8 @@ export async function countPublishedSteps(
             dataset.files.map(async (file) => {
                 const object = modelFileUrl(dataset, initMs, file, indices[0]);
                 const url = new URL(manifest, object).href;
+                // Only while looking for the newest run is the manifest likely absent; a known run reads it directly.
+                if (options.newest && (await keyListed(probe, url, signal)) === false) return new Set<number>();
                 const body = await probe.text!(url, signal);
                 if (body === null) return new Set<number>();
                 const meta = JSON.parse(body) as { reference_time?: string; valid_times?: unknown };
@@ -192,40 +252,59 @@ export async function countPublishedSteps(
     // A NetCDF run holds a file per variable per step (thousands of keys under one prefix): a few probes are cheaper than listing it.
     if (probe.listKeys && indices.length && dataset.source.kind !== 'netcdf') {
         try {
-            return await countListedSteps(dataset, initMs, indices, probe.listKeys, signal);
+            return await countListedSteps(dataset, initMs, indices, probe.listKeys, signal, options.runs);
         } catch (error) {
             if ((error as Error)?.name === 'AbortError') throw error;
             // The host would not list (no ListBucket, no CORS on it, a 5xx): fall back to probing.
         }
     }
-    // A step is out only when every file the fields read is out.
+    // A step is out only when every file the fields read is out; the files are asked together.
     const exists = async (index: number) => {
-        for (const file of dataset.files) {
-            if (
-                !(await published(
-                    probe,
-                    probeUrlFor(dataset, modelFileUrl(dataset, initMs, file, index)),
-                    signal,
-                ))
-            )
-                return false;
-        }
-        return true;
+        const out = await Promise.all(
+            dataset.files.map((file) =>
+                published(probe, probeUrlFor(dataset, modelFileUrl(dataset, initMs, file, index)), signal),
+            ),
+        );
+        return out.every(Boolean);
     };
-    // Position in `indices` of the highest one known to exist (-1: none).
-    let lo = -1;
-    for (let k = 0; k < indices.length && indices[k] < knownAtLeast; k++) lo = k;
-    if (lo < 0) {
-        if (!indices.length || !(await exists(indices[0]))) return 0;
-        lo = 0;
-    }
-    let hi = indices.length; // lowest position known to be missing
+    return probeSearch(indices, knownAtLeast, exists, MODEL_PROBE_FANOUT);
+}
+
+/**
+ * Highest published position's index plus one (0 when step 0 is missing), probing up to `fanout` positions of
+ * `indices` per round, all at once. Gives the same answer as a binary search when publication is in order.
+ * `knownAtLeast` seeds the search with a count already seen (counts only grow within a run): a seeded search starts
+ * above it and, if the next step is still missing, ends in one round.
+ */
+export async function probeSearch(
+    indices: readonly number[],
+    knownAtLeast: number,
+    exists: (index: number) => Promise<boolean>,
+    fanout: number,
+): Promise<number> {
+    const n = indices.length;
+    if (!n) return 0;
+    let lo = -1; // position of the highest index known to exist
+    for (let k = 0; k < n && indices[k] < knownAtLeast; k++) lo = k;
+    let hi = n; // lowest position known to be missing
+    let seededRound = lo >= 0;
     while (hi - lo > 1) {
-        const mid = (lo + hi) >>> 1;
-        if (await exists(indices[mid])) lo = mid;
-        else hi = mid;
+        const span = hi - lo - 1; // unknown positions lo+1 .. hi-1
+        const picks = new Set<number>();
+        if (lo < 0) picks.add(0); // the first round must show the run is out at all
+        if (seededRound) picks.add(lo + 1); // nothing new out: the seeded search ends here
+        const count = Math.min(fanout, span);
+        for (let j = 1; j <= count; j++) picks.add(lo + Math.round((j * (span + 1)) / (count + 1)));
+        seededRound = false;
+        const sorted = [...picks].sort((a, b) => a - b);
+        const found = await Promise.all(sorted.map((p) => exists(indices[p])));
+        const miss = found.indexOf(false);
+        if (miss === 0 && sorted[0] === 0) return 0; // step 0 is not out: the run is not published
+        const newHi = miss < 0 ? hi : sorted[miss];
+        for (let i = 0; i < sorted.length && sorted[i] < newHi; i++) if (found[i]) lo = sorted[i];
+        hi = newHi;
     }
-    return indices[lo] + 1;
+    return lo < 0 ? 0 : indices[lo] + 1;
 }
 
 /**
@@ -238,6 +317,7 @@ async function countListedSteps(
     indices: readonly number[],
     listKeys: NonNullable<ModelProbe['listKeys']>,
     signal?: AbortSignal,
+    runs?: ModelRunMemory,
 ): Promise<number> {
     const perFile = await Promise.all(
         dataset.files.map(async (file) => {
@@ -248,6 +328,7 @@ async function countListedSteps(
             let prefix = keys[0];
             for (const key of keys) while (!key.startsWith(prefix)) prefix = prefix.slice(0, -1);
             const listed = await listKeys(urls[0].origin, prefix, signal);
+            if (multiPageListings.has(listed)) runs?.markMultiPageDataset?.(dataset.id);
             return keys.map((key) => listed.has(key));
         }),
     );
@@ -266,21 +347,73 @@ function cycleBefore(ms: number, dataset: ModelDataset): number {
     return ms;
 }
 
-/** The newest run whose first step is out in every file, searching back from the current hour through the cycles the model runs. */
+export interface FindNewestRunOptions {
+    /** Hours searched back from the current hour (default `MODEL_RUN_LOOKBACK`). */
+    lookback?: number;
+    /** The last count seen for a cycle's run (0: none), so its search starts above it. */
+    seed?: (initMs: number) => number;
+    /** Says which datasets list in several pages (asked one cycle at a time), and is told of new ones. */
+    runs?: ModelRunMemory;
+}
+
+/**
+ * The newest run whose first step is out in every file, searching back from the current hour through the cycles the
+ * model runs. A number for `options` is the lookback, in hours.
+ */
 export async function findNewestRun(
     nowMs: number,
     probe: ModelProbe,
     signal: AbortSignal | undefined,
     dataset: ModelDataset,
-    lookback = MODEL_RUN_LOOKBACK,
+    options: number | FindNewestRunOptions = {},
 ): Promise<ModelRunInfo | null> {
+    const { lookback = MODEL_RUN_LOOKBACK, seed, runs } = typeof options === 'number' ? { lookback: options } : options;
+    const candidates: number[] = [];
     for (let k = 0; k <= lookback; k++) {
         const initMs = floorHour(nowMs) - k * HOUR_MS;
-        if (!dataset.cycleHours.includes(runCycle(initMs))) continue;
-        const published = await countPublishedSteps(dataset, initMs, probe, signal);
-        if (published > 0) return { initMs, maxSteps: dataset.runSteps(runCycle(initMs)), published };
+        if (dataset.cycleHours.includes(runCycle(initMs))) candidates.push(initMs);
+    }
+    // Candidates are asked a window at a time, newest first; the answer is the newest one that is out. A NetCDF
+    // run is searched by probing, where a rejected cycle already costs only one round, so those are asked one at a time.
+    // So is a model whose run listing spans several pages (NBM): the older cycles' listings would cost more bytes than they save.
+    const batch =
+        dataset.source.kind === 'netcdf' || runs?.isMultiPageDataset?.(dataset.id) ? 1 : MODEL_RUN_DISCOVERY_WINDOW;
+    for (let i = 0; i < candidates.length; i += batch) {
+        const stop = new AbortController();
+        const asks = candidates.slice(i, i + batch).map((initMs) => {
+            const ask = countPublishedSteps(
+                dataset,
+                initMs,
+                probe,
+                signal ? AbortSignal.any([signal, stop.signal]) : stop.signal,
+                seed?.(initMs) ?? 0,
+                { newest: true, runs },
+            );
+            ask.catch(() => {}); // a sibling stopped once the answer is known must not surface
+            return ask;
+        });
+        try {
+            for (let j = 0; j < asks.length; j++) {
+                const published = await asks[j];
+                if (published > 0) {
+                    stop.abort();
+                    const initMs = candidates[i + j];
+                    return { initMs, maxSteps: dataset.runSteps(runCycle(initMs)), published };
+                }
+            }
+        } catch (error) {
+            stop.abort(); // a candidate failed: its sibling probes stop instead of running on
+            throw error;
+        }
     }
     return null;
+}
+
+export interface ListRecentRunsOptions {
+    /** The storm of a hurricane model, which keys its runs in the run memory. */
+    storm?: string | null;
+    /** Runs already seen: a complete one is not asked again, one seen part way is searched from there. */
+    runs?: ModelRunMemory;
 }
 
 /** The newest run and the `count - 1` cycles of the model before it, each with how far it has been published. */
@@ -290,18 +423,27 @@ export async function listRecentRuns(
     probe: ModelProbe,
     signal: AbortSignal | undefined,
     dataset: ModelDataset,
+    options: ListRecentRunsOptions = {},
 ): Promise<ModelRunInfo[]> {
+    const { storm, runs } = options;
     const inits: number[] = [];
     for (let k = 1, at = newest.initMs; k < count; k++) {
         at = cycleBefore(at, dataset);
         inits.push(at);
     }
     const older = await Promise.all(
-        inits.map(async (initMs) => ({
-            initMs,
-            maxSteps: dataset.runSteps(runCycle(initMs)),
-            published: await countPublishedSteps(dataset, initMs, probe, signal),
-        })),
+        inits.map(async (initMs) => {
+            const key = runKey(dataset.id, storm, initMs);
+            const held = runs?.getRun(key);
+            if (held && isRunComplete(held)) return held;
+            const info = {
+                initMs,
+                maxSteps: dataset.runSteps(runCycle(initMs)),
+                published: await countPublishedSteps(dataset, initMs, probe, signal, held?.published ?? 0, { runs }),
+            };
+            runs?.setRun(key, info);
+            return info;
+        }),
     );
     return [newest, ...older];
 }

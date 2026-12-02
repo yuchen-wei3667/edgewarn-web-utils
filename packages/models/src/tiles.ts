@@ -72,14 +72,16 @@ export function cutTile(
     const width = c1 - c0 + 2 * h;
     const height = r1 - r0 + 2 * h;
     const data = new Uint16Array(width * height * channels);
+    const columnOf = (column: number) =>
+        wrapX ? ((column % layout.nx) + layout.nx) % layout.nx : Math.min(Math.max(column, 0), layout.nx - 1);
     for (let y = 0; y < height; y++) {
         const r = Math.min(Math.max(r0 - h + y, 0), layout.ny - 1);
+        const row = r * layout.nx;
+        // The interior columns always lie inside the level: one block copy. Only the halo columns clamp or wrap.
+        data.set(level.subarray((row + c0) * channels, (row + c1) * channels), (y * width + h) * channels);
         for (let x = 0; x < width; x++) {
-            const column = c0 - h + x;
-            const c = wrapX
-                ? ((column % layout.nx) + layout.nx) % layout.nx
-                : Math.min(Math.max(column, 0), layout.nx - 1);
-            const src = (r * layout.nx + c) * channels;
+            if (x === h) x = width - h;
+            const src = (row + columnOf(c0 - h + x)) * channels;
             const dst = (y * width + x) * channels;
             for (let k = 0; k < channels; k++) data[dst + k] = level[src + k];
         }

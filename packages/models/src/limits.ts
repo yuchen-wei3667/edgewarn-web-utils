@@ -14,6 +14,19 @@ export const MODEL_RUN_LOOKBACK = 24;
 export const MODEL_PROBE_ATTEMPTS = 3;
 /** ...waiting this long (times the attempt number) between tries. */
 export const MODEL_PROBE_RETRY_MS = 400;
+/** Candidate cycles asked at once when looking for the newest run (a NetCDF or multi-page model asks one at a time). */
+export const MODEL_RUN_DISCOVERY_WINDOW = 3;
+/**
+ * Probe positions tried in parallel per round when searching a run's published steps by probing. The Met Office
+ * bucket (the only probe-path host) answers HTTP/1.1 (checked 2026-11-12), where a browser opens 6 connections per
+ * host: 2 files x (2 positions + 1 more) = 6 probes a round. Raise it only for a host that speaks HTTP/2.
+ */
+export const MODEL_PROBE_FANOUT = 2;
+/**
+ * Disk writes of the message cache waiting behind the one in flight; past this the least urgent pending write is
+ * dropped, the oldest among equals (the bytes stay in the memory cache).
+ */
+export const MODEL_CACHE_WRITE_QUEUE = 16;
 
 /** Isobars are drawn every this many hPa, and every `ISOBAR_MAJOR_EVERY`th one is drawn heavier (and so is 1000, 1020...). */
 export const ISOBAR_INTERVAL_HPA = 2;
@@ -24,7 +37,7 @@ export const ISOBAR_SMOOTH_PASSES = 1;
 export const PRESSURE_CENTER_STRIDE = 2;
 /** A High or Low is the extreme of a square this many (strided) texels either side of it... */
 export const PRESSURE_CENTER_RADIUS_TEXELS = 18;
-/** ...and must differ from the average pressure on that square's edge by at least this many hPa. */
+/** ...and must differ from the nearest pressure on that square's edge (lowest for a Low, highest for a High) by at least this many hPa. */
 export const PRESSURE_CENTER_PROMINENCE_HPA = 2;
 /** Centres this close to the edge of the grid are artefacts of the edge, not systems. */
 export const PRESSURE_CENTER_EDGE_TEXELS = 6;
