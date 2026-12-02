@@ -49,3 +49,11 @@ export { CacheStoragePrefixStore } from './prefix-store.ts';
 export type { NexradPrefixStore, CacheStoragePrefixStoreOptions } from './prefix-store.ts';
 export { nexradArchiveTimeListing, nexradLevel3TimeListing } from './time-listing.ts';
 export { NEXRAD_SOURCES } from './registry.ts';
+export {
+    TDWR_LEVEL3_PRODUCTS,
+    VAD_WIND_PROFILE_PRODUCT,
+    parseLevel3ProductKey,
+    listLevel3ProductDay,
+    level3ProductTimeListing,
+} from './level3-products.ts';
+export type { Level3ProductObject } from './level3-products.ts';
