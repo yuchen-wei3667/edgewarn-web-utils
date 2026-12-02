@@ -153,6 +153,18 @@ export {
 } from './clients/isd.ts';
 export type { IsdConfig } from './clients/isd.ts';
 export {
+    GHCNH_BUCKET_URL,
+    GHCNH_MAX_YEARS,
+    ghcnhUrl,
+    ghcnhStationsUrl,
+    parseGhcnhPsv,
+    parseGhcnhStations,
+    fetchGhcnhYear,
+    fetchGhcnhRange,
+    fetchGhcnhStations,
+} from './clients/ghcnh.ts';
+export type { GhcnhConfig, GhcnhStation } from './clients/ghcnh.ts';
+export {
     IEM_BASE_URL,
     IEM_ASOS_MAX_DAYS,
     iemAsosUrl,
