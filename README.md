@@ -23,6 +23,7 @@ Use the entry point for the functionality you need:
 | `@edgewarn/web-utils/alerts/nws` | NWS EAS verification and multi-source point/region alert loading |
 | `@edgewarn/web-utils/grib2` | MRMS/model decoding, inventories, GRIB2 packing helpers and optional codecs |
 | `@edgewarn/web-utils/nexrad` | NEXRAD Level II/III, cuts, VCP and TVS; station table, elevation assembly, beam geometry and sweep sampling |
+| `@edgewarn/web-utils/forecast` | Point perimeter threat per site and cycle: storm footprints, lightning rings, flood corroboration, NWS floor, hysteresis |
 | `@edgewarn/web-utils/nexrad/feed` | NEXRAD bucket listings, volume timelines, live polling, Level III reads and the prefix store |
 | `@edgewarn/web-utils/met` | Sounding thermodynamics, parcels, indices, kinematics and composites; column building, plate panels, CSV export, observed radiosondes; wind-speed units and apparent temperature |
 | `@edgewarn/web-utils/met/plot` | Skew-T, hodograph, wind-barb and time-height geometry as plain numbers |
@@ -45,9 +46,10 @@ The [geometry, time and clients manual](packages/core/README.md) and
 [decoder manual](packages/decoders/README.md) and
 [alerts manual](packages/alerts/README.md) and
 [sounding science manual](packages/met/README.md) and
-[models manual](packages/models/README.md) describe the contracts, supported
+[models manual](packages/models/README.md) and
+[forecast manual](packages/forecast/README.md) describe the contracts, supported
 subsets, explicit codec registration, memory accounting and cancellation.
-The `packages/core`, `packages/alerts` , `packages/decoders`, `packages/met`, `packages/sources` and `packages/models` directories are internal source/build
+The `packages/core`, `packages/alerts` , `packages/decoders`, `packages/met`, `packages/sources`, `packages/models` and `packages/forecast` directories are internal source/build
 boundaries. They are shipped together and cannot be published independently.
 Format entry points remain isolated; the root decoder loads formats on demand.
 Private implementation paths are not exported.
