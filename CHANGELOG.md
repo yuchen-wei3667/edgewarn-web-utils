@@ -6,6 +6,10 @@ Versions are hand-bumped CalVer prereleases (`YYYY.MM.DD-alpha.N`); the
 releases are published from git tags (see the release section in
 `README.md`).
 
+## Unreleased
+
+- Add `/forecast`: `PointPerimeter` scores convective, lightning, flash flood, nuisance and initiation threat for one site per cycle, with the NWS floor, hysteresis, stale hold and Stage 6 verification records. `buildCycleContext` builds the shared per-cycle context, `validatePolicy` checks the `THRESHOLDS` values, and `f16round` / `F16_TABLE` read float16 fields.
+
 ## 2026.12.2-alpha.1
 
 - Add composite reflectivity by precipitation type to `/mrms`: `PrecipTypeReflectivity` is a derived product built from reflectivity and the precipitation flag (`PRECIP_TYPE_INPUTS`); `fusePrecipTypeTile` packs each cell as type × `PRECIP_TYPE_SPAN` + dBZ, `describePrecipTypeValue` reads a packed value back, and `precipFlagStamps`, `mrmsSourceDir` and `mrmsInputDirs` name the files it reads. Derived rows take their grid from their reflectivity input and are live when every input is; listings reconcile by input directory. Its colormap entry is `MRMS_PrecipTypeReflectivity`, with the short label `PTYPE`.

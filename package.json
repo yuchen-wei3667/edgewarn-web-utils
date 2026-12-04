@@ -27,7 +27,9 @@
         "packages/sources/dist",
         "packages/sources/README.md",
         "packages/models/dist",
-        "packages/models/README.md"
+        "packages/models/README.md",
+        "packages/forecast/dist",
+        "packages/forecast/README.md"
     ],
     "exports": {
         ".": {
@@ -94,6 +96,10 @@
         "./models": {
             "types": "./packages/models/dist/index.d.ts",
             "default": "./packages/models/dist/index.js"
+        },
+        "./forecast": {
+            "types": "./packages/forecast/dist/index.d.ts",
+            "default": "./packages/forecast/dist/index.js"
         }
     },
     "scripts": {
