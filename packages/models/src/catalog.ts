@@ -4,6 +4,7 @@ import { MODEL_PANES } from './configs/panes.ts';
 import type {
     ComponentAlias,
     ModelColormapRef,
+    ModelDataSource,
     ModelFieldKind,
     ModelPaneId,
     ModelQuantity,
@@ -317,12 +318,22 @@ function variableMatches(entry: string, wanted: string): boolean {
     return Boolean(a && b && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]);
 }
 
-/** The dataset's own spelling of a canonical `VARIABLE|level` component, or undefined when it has none. */
+/**
+ * The dataset's own spelling of a canonical `VARIABLE|level` component, or undefined when it has none. With the
+ * selector's timing, a `VARIABLE|level@timing` alias wins over the plain one.
+ */
 export function componentAlias(
     dataset: ModelDataset,
-    sel: Pick<ModelSelector, 'variable' | 'level' | 'exact'>,
+    sel: Pick<ModelSelector, 'variable' | 'level' | 'exact'> & { timing?: ModelTiming },
 ): ComponentAlias | undefined {
-    return sel.exact ? undefined : dataset.components?.[`${sel.variable}|${sel.level}`];
+    if (sel.exact) return undefined;
+    const key = `${sel.variable}|${sel.level}`;
+    return (sel.timing && dataset.components?.[`${key}@${sel.timing}`]) || dataset.components?.[key];
+}
+
+/** Where a selector's bytes come from: its component alias's source, else the dataset's. */
+export function componentSource(dataset: ModelDataset, sel: ModelSelector): ModelDataSource {
+    return componentAlias(dataset, sel)?.source ?? dataset.source;
 }
 
 /**

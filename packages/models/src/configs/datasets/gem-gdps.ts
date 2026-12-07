@@ -3,6 +3,7 @@ import { OPEN_METEO_BUCKET } from '../shared.ts';
 import { GEM_ABOUT, GEM_COMPONENTS, GEM_FIELDS, GEM_PRESSURE_FIELDS, gemSpatialPath } from '../gem.ts';
 import { HRRR_MSLP, HRRR_TMP_2M } from '../fields/surface.ts';
 import { afterAnalysis, OM_SNOWFALL } from '../omCoverage.ts';
+import { GEOMET_GDPS_COMPONENTS, GEOMET_GDPS_FIELDS, geometGdpsSteps } from '../geomet.ts';
 
 const STEPS = [
     { from: 0, to: 84 * 60, every: 60 },
@@ -47,14 +48,15 @@ export const gemGdps = defineDataset({
         radiusM: 6371229,
     },
     levelTargetsKm: [17, 34, 67],
-    idx: { components: GEM_COMPONENTS },
+    idx: { components: { ...GEM_COMPONENTS, ...GEOMET_GDPS_COMPONENTS } },
     defaultField: HRRR_TMP_2M,
     isobars: { field: HRRR_MSLP },
-    fields: [...GEM_FIELDS, OM_SNOWFALL],
+    fields: [...GEM_FIELDS, OM_SNOWFALL, ...GEOMET_GDPS_FIELDS],
     fieldSteps: {
         ...Object.fromEntries(
             GEM_PRESSURE_FIELDS.map((field) => [field.id, [{ from: 0, to: 240 * 60, every: 180 }]]),
         ),
         OM_SNOWFALL: afterAnalysis(STEPS),
+        ...geometGdpsSteps(240 * 60),
     },
 });

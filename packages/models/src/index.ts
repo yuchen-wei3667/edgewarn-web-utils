@@ -54,7 +54,8 @@ export type { ModelRange, ModelByteCache } from './sources/fetcher.ts';
 export { RangeSource } from './sources/rangeSource.ts';
 export type { RangeReadStats } from './sources/rangeSource.ts';
 export { makeGrib2IndexAdapter, grib2IndexAdapter } from './sources/grib2Index.ts';
-export { loadSourceAdapter } from './sources/index.ts';
+export { loadSourceAdapter, loadDatasetAdapter } from './sources/index.ts';
+export { geometCoverageUrl } from './sources/geomet.ts';
 export type { LoadSourceOptions } from './sources/index.ts';
 export { probeUrlFor } from './sources/probe.ts';
 export type { SourceReadRequest, SourceContext, SourceInputs, SourceAdapter } from './sources/types.ts';
@@ -128,6 +129,7 @@ export {
     needsForecastStep,
     fieldReducer,
     componentAlias,
+    componentSource,
     resolveVariable,
     resolveLevel,
     composeTransforms,

@@ -11,6 +11,7 @@ const ECMWF_OBJECT = /\.grib2$/;
  */
 export function probeUrlFor(dataset: ModelDataset, objectUrl: string): string {
     const { source } = dataset;
-    if (source.kind === 'om' || source.kind === 'netcdf') return objectUrl;
+    // A geomet source only serves component aliases (validation refuses it for a dataset), so it never lists runs.
+    if (source.kind !== 'grib2-index') return objectUrl;
     return source.dialect === 'ecmwf' ? objectUrl.replace(ECMWF_OBJECT, '.index') : `${objectUrl}.idx`;
 }

@@ -38,6 +38,7 @@ export type { IdxEntry } from './models/idx.ts';
 export { parseEcmwfIndex } from './models/addons/ecmwf/inventory.ts';
 export { JPEG2000_TEMPLATE, decodeJpeg2000Field } from './models/addons/jpeg2000/index.ts';
 export { CCSDS_TEMPLATE, decodeCcsds, decodeCcsdsField } from './models/addons/ccsds/index.ts';
+export { IEEE_TEMPLATE, decodeIeeeField } from './models/addons/ieee/index.ts';
 
 export function decodeGrib2(
     input: ReadableStream<Uint8Array>,

@@ -7,9 +7,9 @@ export const HRRR_SNOD = defineField({
     label: 'Snow Depth',
     pane: 'winter',
     kind: 'scalar',
-    units: 'm',
-    inputs: [sfc('SNOD', 'surface')],
-    colormap: { name: 'RAP_SnowDepth_Surface' },
+    units: 'cm',
+    inputs: [sfc('SNOD', 'surface', { transform: { scale: 100 } })],
+    colormap: { name: 'RAP_SnowDepth_Surface', toStored: { scale: 100 } },
     legacyIds: ['Snowdepth Surface'],
 });
 

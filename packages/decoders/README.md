@@ -27,12 +27,13 @@ All GRIB2 APIs, inventory parsers and codecs use `@edgewarn/web-utils/grib2`.
 import {
   decodeGrib2, parseIdx, parseEcmwfIndex,
   registerPacking, JPEG2000_TEMPLATE, decodeJpeg2000Field,
-  CCSDS_TEMPLATE, decodeCcsdsField,
+  CCSDS_TEMPLATE, decodeCcsdsField, IEEE_TEMPLATE, decodeIeeeField,
 } from '@edgewarn/web-utils/grib2';
 
 // Optional codecs require explicit registration, once per JS realm.
 registerPacking(JPEG2000_TEMPLATE, decodeJpeg2000Field);
 registerPacking(CCSDS_TEMPLATE, decodeCcsdsField);
+registerPacking(IEEE_TEMPLATE, decodeIeeeField);
 
 const half = decodeGrib2(messageBytes, { mode: 'model', output: 'half' });
 const coarse = decodeGrib2(messageBytes, {
@@ -48,7 +49,9 @@ reduction. Only requested levels are allocated. Supported grids are Lambert,
 regular/rotated lat/lon, polar stereographic and Mercator within the supported
 subsets. Built-in packings are 0, 2 and 3. Optional 40 supports the
 single-tile, single-component reversible JPEG 2000 profile; optional 42
-supports the unsigned, unrestricted CCSDS profile. Other profiles throw.
+supports the unsigned, unrestricted CCSDS profile; optional 4 reads 32- and
+64-bit IEEE values (ECCC GeoMet). Other profiles throw. Lat/lon grids also
+accept the WGS 84 ellipsoid (shape 5) as its mean sphere.
 `readGrib2Grid`, `decodeGrib2ToHalf` and `decodeGrib2ToLevels` retain their original
 contracts. Registration overwrites a previous decoder for that template.
 

@@ -22,7 +22,19 @@ export function parseSection1(s: Uint8Array): { refTime: string } {
     return { refTime: t.toISOString() };
 }
 
+/** Template 5.4: IEEE floating point. */
+const IEEE_TEMPLATE = 4;
+
+/**
+ * The template and unpack constants (`value = (R + packed * 2^E) / 10^D`). An IEEE field (5.4) stores its values as
+ * they are, so its constants are the identity and `nbits` is the float width octet 12 names (1: 32, 2: 64; else 0).
+ */
 export function parseSection5(s: Uint8Array) {
+    const template = u16(s, o(10));
+    if (template === IEEE_TEMPLATE) {
+        const precision = s[o(12)];
+        return { template, R: 0, E: 0, D: 0, nbits: precision === 1 ? 32 : precision === 2 ? 64 : 0 };
+    }
     return {
         template: u16(s, o(10)),
         R: f32(s, o(12)),
