@@ -105,6 +105,13 @@ export interface ModelFieldDef {
 /** Precip-type codes produced by the 'ptype' recipe. 0 means no precipitation (drawn transparent). */
 export const PTYPE_CODES = { none: 0, rain: 1, snow: 2, sleet: 3, freezingRain: 4 } as const;
 
+/**
+ * True when a field's value packs a type with an amount (the 'ptype-rate' recipe): neighbouring
+ * values of different types must not be blended, so it is read at the nearest cell and drawn only
+ * as a fill, never contoured, banded or compared.
+ */
+export const isPackedTypeField = (def: ModelFieldDef): boolean => def.recipe === 'ptype-rate';
+
 export const MODEL_FIELDS: readonly ModelFieldDef[] = compileFields(MODEL_CONFIGS);
 
 const BY_ID = new Map(MODEL_FIELDS.map((f) => [f.id, f]));

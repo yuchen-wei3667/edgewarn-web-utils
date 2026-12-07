@@ -33,7 +33,14 @@ export {
     buildIsobarSet,
 } from './isobars.ts';
 export type { IsobarLevelGrid, IsobarTile, IsobarLine, PressureCenter, IsobarSet } from './isobars.ts';
-export { RECIPE_ROLES, combineInputs, combinesBeforeDecimation, decimateMean } from './recipes.ts';
+export {
+    RECIPE_ROLES,
+    PTYPE_RATE_TYPES,
+    combineInputs,
+    combinesBeforeDecimation,
+    decimateMean,
+    describePtypeRate,
+} from './recipes.ts';
 export type { RecipeOutput } from './recipes.ts';
 export {
     DIAGNOSTIC_RECIPES,
@@ -113,6 +120,7 @@ export type { ListRunsOptions, RunStepSnap, SnapRunOptions } from './archive.ts'
 export {
     MODEL_PANES,
     PTYPE_CODES,
+    isPackedTypeField,
     MODEL_FIELDS,
     getModelField,
     knowsModelField,

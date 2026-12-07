@@ -18,6 +18,28 @@ export const HRRR_PTYPE = defineField({
     colormap: { name: 'HRRR_PrecipType' },
 });
 
+/**
+ * Precipitation rate coloured by precipitation type, packed like the map's PTYPE radar (value =
+ * type x 85 + rate in mm/h, MRMS `precipTypeValue`) with the rate in place of dBZ. Snow, sleet and
+ * freezing rain all draw as frozen, rain as rain; precipitation with no diagnosed type is not drawn.
+ */
+export const PTYPE_PRATE = defineField({
+    id: 'PTYPE_PRATE',
+    label: 'Precipitation Type & Rate',
+    pane: 'precip',
+    kind: 'scalar',
+    recipe: 'ptype-rate',
+    units: 'mm/h',
+    inputs: [
+        sfc('PRATE', 'surface', { transform: { scale: 3600 } }),
+        sfc('CRAIN', 'surface', { reducer: 'max' }),
+        sfc('CSNOW', 'surface', { reducer: 'max' }),
+        sfc('CICEP', 'surface', { reducer: 'max' }),
+        sfc('CFRZR', 'surface', { reducer: 'max' }),
+    ],
+    colormap: { name: 'Precip_Type_Rate', transparentBelow: 0 },
+});
+
 export const HRRR_APCP_1H = defineField({
     id: 'HRRR_APCP_1H',
     label: '1-h Precipitation',

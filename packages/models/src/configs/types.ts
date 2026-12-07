@@ -141,6 +141,7 @@ export type ModelRecipe =
     | 'single'
     | 'vector'
     | 'ptype'
+    | 'ptype-rate'
     | 'thetae'
     | 'sum'
     | 'speed-direction'

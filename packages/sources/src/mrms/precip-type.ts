@@ -50,12 +50,28 @@ export function precipFlagStamps(timestamp: string): string[] {
     return [msToTimestamp(slot), msToTimestamp(slot - FLAG_STEP_MS)];
 }
 
-/** Type name and dBZ of a fused value, for cursor readouts. */
-export function describePrecipTypeValue(value: number): { type: string; dbz: number } | null {
+/**
+ * Type name and dBZ of a fused value, for cursor readouts. `types` names the runs in order, for a
+ * consumer whose runs are not PrecipFlag's (a model's frozen run holds sleet and freezing rain too).
+ */
+export function describePrecipTypeValue(
+    value: number,
+    types: readonly string[] = PRECIP_TYPES,
+): { type: string; dbz: number } | null {
     if (!Number.isFinite(value) || value < 0) return null;
-    const index = Math.min(PRECIP_TYPES.length - 1, Math.floor(value / PRECIP_TYPE_SPAN));
+    const index = Math.min(types.length - 1, Math.floor(value / PRECIP_TYPE_SPAN));
     const dbz = value - index * PRECIP_TYPE_SPAN;
-    return { type: PRECIP_TYPES[index], dbz: Math.round(dbz * TENTHS) / TENTHS };
+    return { type: types[index], dbz: Math.round(dbz * TENTHS) / TENTHS };
+}
+
+/**
+ * Fused value of one texel of the given type (an index into the runs): NaN at or below 0, which is
+ * not drawn; above the top of the run it stays just under it. The intensity is dBZ here; a model
+ * field packs its precipitation rate (mm/h) the same way.
+ */
+export function precipTypeValue(intensity: number, type: number): number {
+    if (!(intensity > 0)) return NaN;
+    return type * PRECIP_TYPE_SPAN + Math.min(intensity, PRECIP_TYPE_SPAN - 1 / TENTHS);
 }
 
 /** GRIB2-style packing of a tile's codes: value = R + (code - 2 + base) * 2^E over 10^D. */
@@ -102,12 +118,10 @@ export function fusePrecipTypeTile<K>(
     const flagCodes =
         flag && flagGrid && flag.width === refl.width && flag.height === refl.height ? codesOf(flag) : null;
     const out = new Uint16Array(refl.width * refl.height);
-    const top = PRECIP_TYPE_SPAN - 1 / TENTHS;
     for (let k = 0; k < out.length; k++) {
-        const dbz = physical(dbzCodes[k], refl.base, reflGrid);
-        if (!(dbz > 0)) continue; // code 0: nothing drawn
         const snow = flagCodes !== null && physical(flagCodes[k], flag!.base, flagGrid!) === FLAG_SNOW;
-        const value = (snow ? SNOW : 0) * PRECIP_TYPE_SPAN + Math.min(dbz, top);
+        const value = precipTypeValue(physical(dbzCodes[k], refl.base, reflGrid), snow ? SNOW : 0);
+        if (Number.isNaN(value)) continue; // code 0: nothing drawn
         out[k] = Math.round(value * TENTHS) + 2;
     }
     return { key: refl.key, width: refl.width, height: refl.height, codeBits: 16, base: 0, data: out.buffer };

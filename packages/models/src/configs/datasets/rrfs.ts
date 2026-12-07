@@ -33,7 +33,7 @@ import {
     HRRR_STORM_MOTION,
 } from '../fields/severe.ts';
 import { HRRR_ASNOW_TOTAL, HRRR_SNOD, HRRR_WEASD } from '../fields/winter.ts';
-import { HRRR_APCP_1H, HRRR_PRATE, HRRR_PTYPE, HRRR_PWAT } from '../fields/precip.ts';
+import { HRRR_APCP_1H, HRRR_PRATE, HRRR_PTYPE, HRRR_PWAT, PTYPE_PRATE } from '../fields/precip.ts';
 import { HRRR_EHI_01KM, HRRR_EHI_03KM, PRESSURE_LEVEL_DIAGNOSTICS } from '../fields/diagnostics.ts';
 import { NCEP_CAM_LEVELS, NCEP_CAM_SECTION_LEVELS, PROFILE_SURFACE_WITH_HEIGHT } from '../profiles.ts';
 
@@ -115,6 +115,7 @@ export const rrfs = defineDataset({
         HRRR_WEASD,
         HRRR_ASNOW_TOTAL,
         HRRR_PTYPE,
+        PTYPE_PRATE,
         HRRR_APCP_1H,
         HRRR_PRATE,
         HRRR_PWAT,

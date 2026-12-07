@@ -11,7 +11,7 @@ import {
 } from '../fields/surface.ts';
 import { HRRR_REFC } from '../fields/severe.ts';
 import { HRRR_ASNOW_TOTAL } from '../fields/winter.ts';
-import { HRRR_PRATE, HRRR_PTYPE } from '../fields/precip.ts';
+import { HRRR_PRATE, HRRR_PTYPE, PTYPE_PRATE } from '../fields/precip.ts';
 import { RRFS_NA_EXTRA_FIELDS } from '../fields/rrfsNaExtras.ts';
 
 export const rrfsSubh = defineDataset({
@@ -73,6 +73,7 @@ export const rrfsSubh = defineDataset({
         HRRR_REFC,
         HRRR_ASNOW_TOTAL,
         HRRR_PTYPE,
+        PTYPE_PRATE,
         HRRR_PRATE,
     ],
     notOffered: RRFS_NA_EXTRA_FIELDS,

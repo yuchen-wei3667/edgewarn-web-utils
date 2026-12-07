@@ -11,7 +11,7 @@ import {
     HRRR_WIND_10M,
 } from '../fields/surface.ts';
 import { HRRR_REFC } from '../fields/severe.ts';
-import { HRRR_APCP_1H, HRRR_PRATE, HRRR_PTYPE } from '../fields/precip.ts';
+import { HRRR_APCP_1H, HRRR_PRATE, HRRR_PTYPE, PTYPE_PRATE } from '../fields/precip.ts';
 import { HRRR_SNOWFALL_WE_1H } from '../fields/winter.ts';
 
 export const hrrrSubh = defineDataset({
@@ -74,6 +74,7 @@ export const hrrrSubh = defineDataset({
         HRRR_VIS,
         HRRR_REFC,
         HRRR_PTYPE,
+        PTYPE_PRATE,
         HRRR_APCP_1H,
         HRRR_PRATE,
         HRRR_SNOWFALL_WE_1H,
