@@ -324,6 +324,45 @@
         ]
       },
       {
+        "name": "Precip_Type_Rate",
+        "description": "Model precipitation rate by precipitation type, packed like PTYPE radar with mm/h in place of dBZ. Value = type x 85 + rate: rain 0-85 (greens, yellows, reds, magentas, white), frozen (snow, sleet, freezing rain) 85-170 (light blue, blue, deep blue, purple). Trace rates fade in from transparent",
+        "type": "Model_PrecipTypeRate",
+        "units": "mm/h",
+        "interpolate": true,
+        "range": [0, 170],
+        "segments": [
+          {"label": "Rain", "value": 0},
+          {"label": "Frozen", "value": 85}
+        ],
+        "thresholds": [
+          {"value": 0, "rgba": [156, 226, 148, 0]},
+          {"value": 0.1, "rgb": [156, 226, 148]},
+          {"value": 0.25, "rgb": [104, 204, 98]},
+          {"value": 0.5, "rgb": [56, 178, 62]},
+          {"value": 1, "rgb": [24, 148, 40]},
+          {"value": 2.5, "rgb": [10, 116, 30]},
+          {"value": 5, "rgb": [248, 232, 72]},
+          {"value": 10, "rgb": [240, 150, 30]},
+          {"value": 20, "rgb": [214, 36, 32]},
+          {"value": 35, "rgb": [128, 8, 40]},
+          {"value": 50, "rgb": [232, 90, 220]},
+          {"value": 65, "rgb": [176, 48, 196]},
+          {"value": 75, "rgb": [255, 255, 255]},
+          {"value": 84.9, "rgb": [255, 255, 255]},
+          {"value": 85, "rgba": [210, 240, 255, 0]},
+          {"value": 85.05, "rgb": [210, 240, 255]},
+          {"value": 85.25, "rgb": [150, 215, 255]},
+          {"value": 85.5, "rgb": [80, 175, 255]},
+          {"value": 86, "rgb": [40, 135, 255]},
+          {"value": 87, "rgb": [30, 95, 250]},
+          {"value": 88, "rgb": [60, 70, 240]},
+          {"value": 90, "rgb": [120, 70, 245]},
+          {"value": 93, "rgb": [170, 80, 250]},
+          {"value": 97, "rgb": [215, 110, 255]},
+          {"value": 169.9, "rgb": [235, 150, 255]}
+        ]
+      },
+      {
         "name": "PrecipRate",
         "description": "PrecipRate color map",
         "type": "PrecipitationRate",

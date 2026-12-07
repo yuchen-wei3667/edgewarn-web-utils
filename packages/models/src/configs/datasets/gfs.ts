@@ -24,7 +24,7 @@ import {
     HRRR_SRH_03KM,
 } from '../fields/severe.ts';
 import { HRRR_SNOD, HRRR_WEASD } from '../fields/winter.ts';
-import { APCP_6H, APCP_TOTAL, HRRR_PRATE, HRRR_PTYPE, HRRR_PWAT } from '../fields/precip.ts';
+import { APCP_6H, APCP_TOTAL, HRRR_PRATE, HRRR_PTYPE, HRRR_PWAT, PTYPE_PRATE } from '../fields/precip.ts';
 import { HRRR_EHI_03KM, PRESSURE_LEVEL_DIAGNOSTICS } from '../fields/diagnostics.ts';
 import { GFS_LEVELS, OPEN_METEO_LATLON_025, PROFILE_SURFACE_WITH_HEIGHT } from '../profiles.ts';
 
@@ -118,6 +118,7 @@ export const gfs = defineDataset({
         HRRR_SNOD,
         HRRR_WEASD,
         HRRR_PTYPE,
+        PTYPE_PRATE,
         HRRR_PRATE,
         HRRR_PWAT,
         APCP_6H,

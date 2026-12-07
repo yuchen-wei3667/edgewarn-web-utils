@@ -38,6 +38,7 @@ export {
     mrmsInputDirs,
     precipFlagStamps,
     describePrecipTypeValue,
+    precipTypeValue,
     fusePrecipTypeTile,
 } from './precip-type.ts';
 export type { PrecipTypePacking, PrecipTypeTile } from './precip-type.ts';

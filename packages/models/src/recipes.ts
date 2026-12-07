@@ -1,6 +1,7 @@
 import { TtlMap } from './internal/ttl-map.ts';
 import { equivalentPotentialTemperature } from '@edgewarn/web-utils/met';
 import { HALF_NAN, fromHalf, toHalf, type LevelGrid } from '@edgewarn/web-utils/grib2';
+import { describePrecipTypeValue, precipTypeValue } from '@edgewarn/web-utils/mrms';
 import { PTYPE_CODES } from './catalog.ts';
 import type { ModelRecipe, ModelRecipeParams } from './configs/types.ts';
 import type { GridProjection } from './projection/types.ts';
@@ -27,10 +28,20 @@ export const RECIPE_ROLES: Readonly<Record<ModelRecipe, readonly string[] | null
     vector: ['u', 'v'],
     'speed-direction': ['speed', 'direction'],
     ptype: ['rain', 'snow', 'sleet', 'freezing rain'],
+    'ptype-rate': ['rate', 'rain', 'snow', 'sleet', 'freezing rain'],
     thetae: ['temperature', 'dewpoint', 'pressure'],
     sum: null,
     ...DIAGNOSTIC_ROLES,
 };
+
+/** The runs of a 'ptype-rate' value, in order; they match its colormap's segments. */
+export const PTYPE_RATE_TYPES = ['Rain', 'Frozen'] as const;
+
+/** Type and rate (mm/h) of a 'ptype-rate' value, for readouts; null where nothing falls. */
+export function describePtypeRate(value: number): { type: string; rate: number } | null {
+    const d = describePrecipTypeValue(value, PTYPE_RATE_TYPES);
+    return d && { type: d.type, rate: d.dbz };
+}
 
 /** Rotation tables are pure functions of the level geometry: keep one per level. */
 const rotationCache = new TtlMap<string, { cos: Float32Array; sin: Float32Array }>();
@@ -125,6 +136,21 @@ export function combineInputs(
                           ? PTYPE_CODES.rain
                           : PTYPE_CODES.none;
                 data[k] = code === PTYPE_CODES.none ? HALF_NAN : toHalf(code);
+            }
+            return { data, channels: 1 };
+        }
+        case 'ptype-rate': {
+            // PTYPE radar's packing (`precipTypeValue`, value = type x 85 + dBZ) with the rate, mm/h, in
+            // place of dBZ: snow, sleet or freezing rain makes it frozen (run 1), rain alone makes it rain.
+            // Where the model diagnoses no type (the trace fringe around its precipitation), or the rate is
+            // 0, nothing is drawn, as on the Precipitation Type field: an untyped fringe is not rain.
+            const [rate, rain, snow, sleet, frz] = inputs.map((g) => g.data);
+            const on = (h: number) => h !== HALF_NAN && fromHalf(h) >= 0.5;
+            const data = new Uint16Array(n);
+            for (let k = 0; k < n; k++) {
+                const frozen = on(snow[k]) || on(sleet[k]) || on(frz[k]);
+                const value = frozen || on(rain[k]) ? precipTypeValue(fromHalf(rate[k]), frozen ? 1 : 0) : NaN;
+                data[k] = Number.isNaN(value) ? HALF_NAN : toHalf(value);
             }
             return { data, channels: 1 };
         }

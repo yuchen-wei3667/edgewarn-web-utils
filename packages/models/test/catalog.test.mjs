@@ -230,8 +230,8 @@ test('ensemble modes list only fields that can be rendered for that mode', () =>
 
 test('the sub-hourly datasets offer their native quarter-hour fields', () => {
     const want = {
-        'hrrr-subh': ['HRRR_SAT_GOES11_WV', 'HRRR_SAT_GOES11_IR', 'HRRR_SAT_GOES12_WV', 'HRRR_SAT_GOES12_IR', 'HRRR_TMP_2M', 'HRRR_DPT_2M', 'HRRR_THETAE_2M', 'HRRR_WIND_10M', 'HRRR_GUST_SFC', 'HRRR_VIS', 'HRRR_REFC', 'HRRR_PTYPE', 'HRRR_APCP_1H', 'HRRR_PRATE', 'HRRR_SNOWFALL_WE_1H'],
-        'rrfs-subh': ['HRRR_TMP_2M', 'HRRR_DPT_2M', 'HRRR_THETAE_2M', 'HRRR_WIND_10M', 'HRRR_GUST_SFC', 'HRRR_VIS', 'HRRR_REFC', 'HRRR_ASNOW_TOTAL', 'HRRR_PTYPE', 'HRRR_PRATE'],
+        'hrrr-subh': ['HRRR_SAT_GOES11_WV', 'HRRR_SAT_GOES11_IR', 'HRRR_SAT_GOES12_WV', 'HRRR_SAT_GOES12_IR', 'HRRR_TMP_2M', 'HRRR_DPT_2M', 'HRRR_THETAE_2M', 'HRRR_WIND_10M', 'HRRR_GUST_SFC', 'HRRR_VIS', 'HRRR_REFC', 'HRRR_PTYPE', 'PTYPE_PRATE', 'HRRR_APCP_1H', 'HRRR_PRATE', 'HRRR_SNOWFALL_WE_1H'],
+        'rrfs-subh': ['HRRR_TMP_2M', 'HRRR_DPT_2M', 'HRRR_THETAE_2M', 'HRRR_WIND_10M', 'HRRR_GUST_SFC', 'HRRR_VIS', 'HRRR_REFC', 'HRRR_ASNOW_TOTAL', 'HRRR_PTYPE', 'PTYPE_PRATE', 'HRRR_PRATE'],
     };
     for (const [model, ids] of Object.entries(want)) {
         assert.deepEqual(fieldsForModel(model).map((f) => f.id), ids, model);

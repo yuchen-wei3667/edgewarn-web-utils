@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { combineInputs, combinesBeforeDecimation, decimateMean, RECIPE_ROLES } from '../dist/recipes.js';
+import { combineInputs, combinesBeforeDecimation, decimateMean, describePtypeRate, RECIPE_ROLES } from '../dist/recipes.js';
 import { fromHalf, HALF_NAN, toHalf } from '@edgewarn/web-utils/grib2';
 import { gridRotation, lambertProjection } from '../dist/lambert.js';
 import { projectionFor } from '../dist/projection/index.js';
@@ -72,12 +72,30 @@ const DIAGNOSTICS = [
 ];
 
 test('every recipe has its input roles, and only a direction or a diagnostic needs combining before it is decimated', () => {
-    assert.deepEqual(Object.keys(RECIPE_ROLES).sort(), [...DIAGNOSTICS, 'ptype', 'single', 'speed-direction', 'sum', 'thetae', 'vector'].sort());
+    assert.deepEqual(Object.keys(RECIPE_ROLES).sort(), [...DIAGNOSTICS, 'ptype', 'ptype-rate', 'single', 'speed-direction', 'sum', 'thetae', 'vector'].sort());
     assert.deepEqual(RECIPE_ROLES['speed-direction'], ['speed', 'direction']);
     assert.equal(RECIPE_ROLES.sum, null, 'sum takes any number of windows');
     assert.equal(combinesBeforeDecimation('speed-direction'), true);
     for (const recipe of DIAGNOSTICS) assert.equal(combinesBeforeDecimation(recipe), true, recipe);
-    for (const recipe of ['single', 'vector', 'ptype', 'thetae', 'sum']) assert.equal(combinesBeforeDecimation(recipe), false, recipe);
+    for (const recipe of ['single', 'vector', 'ptype', 'ptype-rate', 'thetae', 'sum']) assert.equal(combinesBeforeDecimation(recipe), false, recipe);
+});
+
+test('ptype-rate packs the rate like PTYPE radar: rain 0-85, frozen (snow, sleet or freezing rain) 85-170, dry or untyped not drawn', () => {
+    const out = combineInputs('ptype-rate', [
+        level([2, 2, 2, 2, 0, NaN, 120, 0.01]),
+        level([1, 1, 0, 0, 0, 0, 1, 0]),
+        level([0, 1, 0, 0, 1, 1, 0, 0]),
+        level([0, 0, 1, 0, 0, 0, 0, 0]),
+        level([0, 0, 0, 1, 0, 0, 0, 0]),
+    ], proj);
+    const values = Array.from(out.data, fromHalf);
+    assert.deepEqual(values.slice(0, 4), [2, 87, 87, 87], 'any frozen flag wins over rain');
+    assert.ok(Number.isNaN(values[4]) && Number.isNaN(values[5]), 'no rate, nothing drawn');
+    assert.ok(values[6] < 85, 'a rate past the run stays rain');
+    assert.ok(Number.isNaN(values[7]), 'a trace rate with no type is not rain');
+    assert.deepEqual(describePtypeRate(values[0]), { type: 'Rain', rate: 2 });
+    assert.deepEqual(describePtypeRate(values[1]), { type: 'Frozen', rate: 2 });
+    assert.equal(describePtypeRate(NaN), null);
 });
 
 test('decimating combined components averages them; averaging directions would not', () => {
