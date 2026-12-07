@@ -27,6 +27,16 @@ and `sources`; imports use `@edgewarn/web-utils/*`.
 - **The Open-Meteo reader is not here.** `@openmeteo/file-reader` is GPL-2.0. An `om` source needs
   the host to pass `loadSourceAdapter(source, { om })`; without it the call throws. The boundary test
   rejects any `om` or `openmeteo` import.
+- **A component can come from a second source.** A component alias may name its own `source`:
+  GEM's Open-Meteo copy lacks dew point, CAPE/CIN, indices, omega and thickness, so those aliases
+  name `{ kind: 'geomet' }` and their `variable` is an ECCC GeoMet WCS coverage id (`{h}` stands for
+  a window's hours; a key may end in `@window` or `@total` when the spelling depends on the timing).
+  `loadDatasetAdapter(dataset, { om })` routes each input to its source's adapter and merges the
+  levels in selector order; `componentSource` says where one input is read. The GeoMet adapter asks
+  for as many cells as the requested level has (no headers, so a browser sends no preflight), reads
+  the IEEE-packed GRIB2 (`IEEE_TEMPLATE`, registered for you) and samples it onto the declared grid
+  by nearest neighbour. GeoMet keeps about a day of runs; an older run, a refused coverage or a
+  substituted run is `ModelMissing`.
 - **Config is data.** `src/configs/` holds the dataset and field configs that were the website's
   `config/models/**`. A model is one file in `configs/datasets/` plus one line in `configs/index.ts`;
   `ModelId` and the registry follow from `MODEL_CONFIGS`. `hafsStorm.ts` keeps the one module-level

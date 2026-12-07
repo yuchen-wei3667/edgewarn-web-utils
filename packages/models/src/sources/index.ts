@@ -2,11 +2,15 @@ import {
     CCSDS_TEMPLATE,
     JPEG2000_TEMPLATE,
     decodeCcsdsField,
+    decodeIeeeField,
     decodeJpeg2000Field,
+    IEEE_TEMPLATE,
     parseEcmwfIndex,
     registerPacking,
 } from '@edgewarn/web-utils/grib2';
-import type { ModelDataSource } from '../configs/types.ts';
+import { componentSource } from '../catalog.ts';
+import type { ModelDataSource, ModelSelector } from '../configs/types.ts';
+import type { ModelDataset } from '../datasets.ts';
 import { grib2IndexAdapter, makeGrib2IndexAdapter } from './grib2Index.ts';
 import type { SourceAdapter } from './types.ts';
 
@@ -47,7 +51,68 @@ export async function loadSourceAdapter(
                 default:
                     throw new Error(`No inventory dialect "${source.dialect as string}"`);
             }
+        case 'geomet':
+            registerPacking(IEEE_TEMPLATE, decodeIeeeField);
+            return (await import('./geomet.ts')).geometAdapter;
         default:
             throw new Error(`No source adapter for source kind "${(source as { kind: string }).kind}"`);
     }
+}
+
+/** Level grids an adapter returns for one selector: one, or one per component of a `sum-window`. */
+const levelsOf = (sel: ModelSelector) => (sel.timing === 'sum-window' ? (sel.sumCount ?? 1) : 1);
+
+/**
+ * The adapter for a whole dataset: its source's, or, when a component alias names another source (GEM's GeoMet
+ * fields beside the Open-Meteo copy), one that hands each input to its source's adapter and puts the levels back in
+ * selector order. Every adapter samples onto the declared grid, so a recipe may mix inputs from both.
+ */
+export async function loadDatasetAdapter(
+    dataset: ModelDataset,
+    options: LoadSourceOptions = {},
+): Promise<SourceAdapter> {
+    if (!Object.values(dataset.components ?? {}).some((alias) => alias.source))
+        return loadSourceAdapter(dataset.source, options);
+    const adapters = new Map<string, Promise<SourceAdapter>>();
+    const adapterFor = (source: ModelDataSource) => {
+        const key = JSON.stringify(source);
+        let adapter = adapters.get(key);
+        if (!adapter) {
+            adapter = loadSourceAdapter(source, options);
+            adapter.catch(() => adapters.delete(key));
+            adapters.set(key, adapter);
+        }
+        return adapter;
+    };
+    return {
+        async readInputs(req, ctx) {
+            const sources = req.selectors.map((sel) => componentSource(req.dataset, sel));
+            const keys = sources.map((source) => JSON.stringify(source));
+            const groups = [...new Set(keys)];
+            if (groups.length === 1) return (await adapterFor(sources[0])).readInputs(req, ctx);
+            const results = await Promise.all(
+                groups.map(async (key) => {
+                    const adapter = await adapterFor(sources[keys.indexOf(key)]);
+                    return adapter.readInputs(
+                        { ...req, selectors: req.selectors.filter((_, k) => keys[k] === key) },
+                        ctx,
+                    );
+                }),
+            );
+            const taken = groups.map(() => 0);
+            const levels = req.selectors.flatMap((sel, k) => {
+                const g = groups.indexOf(keys[k]);
+                const n = levelsOf(sel);
+                taken[g] += n;
+                return results[g].levels.slice(taken[g] - n, taken[g]);
+            });
+            const own = groups.indexOf(JSON.stringify(req.dataset.source));
+            return {
+                grid: own >= 0 ? results[own].grid : req.dataset.grid,
+                levels,
+                reads: results.flatMap((r) => r.reads),
+                fetched: results.reduce((sum, r) => sum + r.fetched, 0),
+            };
+        },
+    };
 }

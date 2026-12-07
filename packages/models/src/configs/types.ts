@@ -121,13 +121,19 @@ export interface ModelSelector {
 /**
  * How a dataset spells a canonical (wgrib2/NCEP) component, keyed `${VARIABLE}|${level}`. A field is written once
  * against the NCEP names; a source that words it differently (an Open-Meteo variable name, a level in Pa)
- * says so here instead of growing a second field.
+ * says so here instead of growing a second field. A key may end in `@${timing}` (`APCP|surface@total`) when the
+ * spelling depends on the selector's timing; that key wins over the plain one.
  */
 export interface ComponentAlias {
     variable: string;
     level: string;
     /** Applied before the selector's own transform (e.g. a source in Pa where the field expects hPa). */
     transform?: ValueTransform;
+    /**
+     * Where this component is read from, when not the dataset's `source`: GEM's Open-Meteo copy lacks dew point and
+     * CAPE, which ECCC GeoMet serves. The dataset's adapter (`loadDatasetAdapter`) routes each input by it.
+     */
+    source?: ModelDataSource;
 }
 
 /** How several inputs become one field. The recipes are code (`utils/models/recipes.ts`); a config only picks one. */
@@ -424,7 +430,13 @@ export type ModelDataSource =
      * representative file of the step (`<valid time>-PT<hhh>H00M-<name>.nc`), which the gate probes; a component alias
      * names the file of any other variable (`variable`, replacing `<name>`) and, for a pressure-level file, the level in hPa.
      */
-    | { kind: 'netcdf' };
+    | { kind: 'netcdf' }
+    /**
+     * ECCC GeoMet's WCS (`sources/geomet.ts`): one GRIB2 coverage per component, run and valid time, reprojected to
+     * regular lat/lon and resampled onto the dataset's grid. Named only by a component alias, beside a dataset's own
+     * source; the alias's `variable` is the coverage id, with `{h}` standing for a `window` selector's hours.
+     */
+    | { kind: 'geomet' };
 
 /**
  * One field of a point series: the provider's variables in recipe order (`vector`: u then v), and how their

@@ -22,7 +22,7 @@ interface ValidateOptions {
 }
 
 const ID = /^[a-z0-9-]+$/;
-const ALIAS_KEY = /^[^|\s][^|]*\|.+$/;
+const ALIAS_KEY = /^[^|\s][^|@]*\|[^@]+(@(instant|window|total|sum-window))?$/;
 /** An Open-Meteo model or variable name (`temperature_850hPa`): it becomes a path segment. */
 const SERIES_NAME = /^[A-Za-z0-9_]+$/;
 const SURFACES: readonly ModelSurface[] = ['map', 'viewer'];
@@ -186,15 +186,21 @@ export function validateConfigs(
         for (const s of c.surfaces) if (!SURFACES.includes(s)) bad(c, `surfaces names unknown page "${s}"`);
         if (new Set(c.surfaces).size !== c.surfaces.length) bad(c, 'surfaces repeats a page');
         if (c.familyOf !== undefined) {
-            if (!ids.has(c.familyOf) || c.familyOf === c.id) bad(c, `familyOf names unknown model "${c.familyOf}"`);
+            if (!ids.has(c.familyOf) || c.familyOf === c.id)
+                bad(c, `familyOf names unknown model "${c.familyOf}"`);
             else if (configs.find((o) => o.id === c.familyOf)?.familyOf)
                 bad(c, `familyOf "${c.familyOf}" is itself in a family; families are one level deep`);
         }
         if (c.source?.kind === 'om' && !c.source.manifest.trim())
             bad(c, 'an om source needs a manifest path');
+        if (c.source?.kind === 'geomet')
+            bad(c, 'a geomet source serves component aliases, not a whole dataset');
         for (const [key, alias] of Object.entries(c.idx.components ?? {})) {
-            if (!ALIAS_KEY.test(key)) bad(c, `component alias "${key}" must look like VARIABLE|level`);
+            if (!ALIAS_KEY.test(key))
+                bad(c, `component alias "${key}" must look like VARIABLE|level[@timing]`);
             if (!alias.variable) bad(c, `component alias "${key}" names no variable`);
+            if (alias.source && alias.source.kind !== 'geomet')
+                bad(c, `component alias "${key}" may only name a geomet source beside the dataset's own`);
         }
 
         // Grid

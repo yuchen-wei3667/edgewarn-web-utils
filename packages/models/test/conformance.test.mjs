@@ -7,7 +7,7 @@ import { MODEL_CONFIGS } from '../dist/configs/index.js';
 import { APPROVED_DATA_ORIGINS } from '../dist/configs/shared.js';
 import { validateConfigs } from '../dist/registry/validate.js';
 import { compileDataset } from '../dist/registry/compile.js';
-import { findIdxEntry, findIdxWindowEntries, inputsFor, resolveVariable } from '../dist/catalog.js';
+import { componentSource, findIdxEntry, findIdxWindowEntries, inputsFor, resolveVariable } from '../dist/catalog.js';
 import { getDataset } from '../dist/datasets.js';
 import { gridMismatch } from '../dist/gridMatch.js';
 import { BUILT_IN_PACKINGS, CCSDS_TEMPLATE, JPEG2000_TEMPLATE } from '@edgewarn/web-utils/grib2';
@@ -125,6 +125,8 @@ for (const config of MODEL_CONFIGS) {
         if (dataset.source.kind === 'om') {
             const sets = JSON.parse(readFileSync(path.join(FIX, id, 'manifests.json'), 'utf8'));
             for (const def of config.fields) for (const sel of inputsFor(def, id)) {
+                // A component another source serves is checked against that source (geomet.test.mjs).
+                if (componentSource(dataset, sel).kind !== 'om') continue;
                 const manifest = sets[dataset.fileOf(sel.file, dataset.ensembles[0])];
                 assert.ok(manifest.variables.includes(resolveVariable(dataset, sel.variable, sel.exact, sel.level)), `${def.id}: OM variable is missing`);
                 for (const minutes of dataset.fieldSteps(def.id, 12) ?? dataset.stepsFor(12)) {

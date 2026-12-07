@@ -18,6 +18,7 @@ import {
 import { DSWRF_SFC } from '../fields/extras.ts';
 import { HRRR_APCP_1H } from '../fields/precip.ts';
 import { HRRR_MSLP, HRRR_TMP_2M } from '../fields/surface.ts';
+import { GEOMET_HRDPS_COMPONENTS, GEOMET_HRDPS_FIELDS, geometHrdpsSteps } from '../geomet.ts';
 
 const HRDPS_HEIGHTS = [40, 80, 120] as const;
 const STEPS = [{ from: 0, to: 48 * 60, every: 60 }];
@@ -79,6 +80,8 @@ export const gemHrdps = defineDataset({
             ...OM_SURFACE_ALIASES,
             ...omLevelAliases('speed'),
             ...omHeightAliases(HRDPS_HEIGHTS, 'speed'),
+            // Skin temperature and snow water equivalent: the Open-Meteo HRDPS copy has neither.
+            ...GEOMET_HRDPS_COMPONENTS,
         },
     },
     defaultField: HRRR_TMP_2M,
@@ -94,8 +97,15 @@ export const gemHrdps = defineDataset({
         OM_CAPE,
         ...omPressureFields('speed', 'GEM_'),
         ...omHeightFields(HRDPS_HEIGHTS, 'speed'),
+        ...GEOMET_HRDPS_FIELDS,
     ],
-    fieldSteps: Object.fromEntries(
-        [DSWRF_SFC, HRRR_APCP_1H, OM_SHOWERS, OM_SNOWFALL].map((field) => [field.id, afterAnalysis(STEPS)]),
-    ),
+    fieldSteps: {
+        ...Object.fromEntries(
+            [DSWRF_SFC, HRRR_APCP_1H, OM_SHOWERS, OM_SNOWFALL].map((field) => [
+                field.id,
+                afterAnalysis(STEPS),
+            ]),
+        ),
+        ...geometHrdpsSteps(STEPS),
+    },
 });

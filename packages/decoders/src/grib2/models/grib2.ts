@@ -75,11 +75,19 @@ const SCAN_ALTERNATING_ROWS = 0x10;
 /** Rows run south to north, west to east, i fastest. The only layout this decoder handles, with or without alternating rows. */
 const SCAN_SOUTH_TO_NORTH = 0x40;
 
-/** Code table 3.2 shapes of the earth this decoder reads: 0 sphere 6 367 470 m, 1 sphere with its radius in the message, 6 sphere 6 371 229 m. */
-function earthRadiusM(s: Uint8Array): number {
+/** WGS 84's mean radius, standing in for its ellipsoid where only cell sizes depend on the earth. */
+const WGS84_MEAN_RADIUS_M = 6371008.8;
+
+/**
+ * Code table 3.2 shapes of the earth this decoder reads: 0 sphere 6 367 470 m, 1 sphere with its radius in the message,
+ * 6 sphere 6 371 229 m. A lat/lon grid (`degrees`) addresses its cells in degrees, so it also takes 5, the WGS 84
+ * ellipsoid (ECCC GeoMet's output), as its mean sphere; a projected grid on an ellipsoid would be placed wrongly.
+ */
+function earthRadiusM(s: Uint8Array, degrees = false): number {
     const shape = s[14];
     if (shape === 0) return 6367470;
     if (shape === 6) return 6371229;
+    if (shape === 5 && degrees) return WGS84_MEAN_RADIUS_M;
     if (shape === 1) {
         const radius = u32(s, 16) / 10 ** s[15];
         if (radius > 0) return radius;
@@ -146,7 +154,7 @@ function parseLatLonGrid(s: Uint8Array): LatLonModelGrid {
         dlat,
         dlon,
         scanMode,
-        radiusM: earthRadiusM(s),
+        radiusM: earthRadiusM(s, true),
         componentsRelativeToGrid: (s[54] & COMPONENTS_RELATIVE_TO_GRID) !== 0,
     };
 }

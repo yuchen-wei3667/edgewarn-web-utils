@@ -8,6 +8,12 @@ releases are published from git tags (see the release section in
 
 ## Unreleased
 
+## 2026.12.7-alpha.0
+
+- GEM-RDPS, GEM-GDPS and GEM-HRDPS gain the fields Open-Meteo's copy lacks, read from ECCC GeoMet's WCS: 2 m dew point, surface/mixed-layer/most-unstable CAPE and CIN, K index, Total Totals, LCL and EL heights, boundary layer height, precipitation rate and accumulations, 500 mb absolute vorticity, 1000-500 mb thickness, omega at 850/700/500 mb and wind chill (RDPS and GDPS); 0-6.5 km shear and SWEAT (RDPS and HRDPS); skin temperature, lifted index and snow water equivalent (HRDPS). New fields `GEM_SHEAR_0_6500M`, `GEM_KINDEX`, `GEM_TOTALS`, `GEM_SWEAT`, `GEM_WINDCHILL`, `GEM_THICK_1000_500` and `GEM_OMEGA_{850,700,500}MB`. GDPS's GeoMet fields are 3-hourly. GeoMet keeps about a day of runs.
+- `/models`: a component alias may name its own `source`, and a key may end in `@window`, `@total`, `@instant` or `@sum-window` when the spelling depends on the selector's timing (that key wins). `ModelDataSource` gains `{ kind: 'geomet' }`, for aliases only. `loadDatasetAdapter(dataset, { om })` routes each input to its source's adapter and merges the levels in selector order; `componentSource` says where one input is read; `geometCoverageUrl` builds a GetCoverage request. **Hosts should call `loadDatasetAdapter` instead of `loadSourceAdapter(dataset.source)`**, or GEM's GeoMet inputs reach the Open-Meteo reader.
+- `/grib2`: optional packing 5.4 (IEEE floating point, 32- and 64-bit), `IEEE_TEMPLATE` and `decodeIeeeField`; lat/lon grids accept the WGS 84 ellipsoid (shape of the earth 5) as its mean sphere, 6 371 008.8 m.
+- **Behaviour change:** `HRRR_SNOD` (snow depth) is stored and shown in centimetres, not metres.
 - Add `/forecast`: `PointPerimeter` scores convective, lightning, flash flood, nuisance and initiation threat for one site per cycle, with the NWS floor, hysteresis, stale hold and Stage 6 verification records. `buildCycleContext` builds the shared per-cycle context, `validatePolicy` checks the `THRESHOLDS` values, and `f16round` / `F16_TABLE` read float16 fields.
 
 ## 2026.12.2-alpha.1
