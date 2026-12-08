@@ -8,6 +8,12 @@ releases are published from git tags (see the release section in
 
 ## Unreleased
 
+## 2026.12.7-alpha.1
+
+- Add `/models` field `PTYPE_PRATE`: precipitation rate packed with the model's type flags the way PTYPE radar packs reflectivity (value = type × 85 + rate). Snow, sleet and freezing rain draw as frozen, rain as rain; precipitation with no diagnosed type is not drawn. Offered on HRRR, HRRR-AK, HRRR sub-hourly, RAP, GFS, RRFS, RRFS-NA and RRFS sub-hourly (NAM publishes no PRATE). Its colormap entry `Precip_Type_Rate` must exist in the consumer's colormap bundle.
+- `/models` gains `isPackedTypeField`, which tells consumers to sample a field nearest-cell and draw it as a fill only, and `describePtypeRate`, which gives a packed value's type and rate for readouts.
+- `/mrms` `describePrecipTypeValue` takes the run names, for a consumer whose runs are not PrecipFlag's; the packing is shared through `precipTypeValue`.
+
 ## 2026.12.7-alpha.0
 
 - GEM-RDPS, GEM-GDPS and GEM-HRDPS gain the fields Open-Meteo's copy lacks, read from ECCC GeoMet's WCS: 2 m dew point, surface/mixed-layer/most-unstable CAPE and CIN, K index, Total Totals, LCL and EL heights, boundary layer height, precipitation rate and accumulations, 500 mb absolute vorticity, 1000-500 mb thickness, omega at 850/700/500 mb and wind chill (RDPS and GDPS); 0-6.5 km shear and SWEAT (RDPS and HRDPS); skin temperature, lifted index and snow water equivalent (HRDPS). New fields `GEM_SHEAR_0_6500M`, `GEM_KINDEX`, `GEM_TOTALS`, `GEM_SWEAT`, `GEM_WINDCHILL`, `GEM_THICK_1000_500` and `GEM_OMEGA_{850,700,500}MB`. GDPS's GeoMet fields are 3-hourly. GeoMet keeps about a day of runs.
