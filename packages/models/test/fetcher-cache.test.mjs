@@ -21,6 +21,40 @@ function mapCache() {
     return cache;
 }
 
+test('an inventory read once is served from the byte cache by a fresh fetcher (a reloaded worker)', async () => {
+    const cache = mapCache();
+    const calls = [];
+    const fetch = async (url) => { calls.push(url); return new Response('1:0:d=2026121612:TMP:2 m above ground:anl:\n'); };
+    const first = new ModelFetcher({ cache, fetch });
+    const text = await first.text('https://source.test/f.idx');
+    await new Promise((r) => setTimeout(r, 0));
+    const reloaded = new ModelFetcher({ cache, fetch });
+    assert.equal(await reloaded.text('https://source.test/f.idx'), text);
+    assert.deepEqual(calls, ['https://source.test/f.idx']);
+    assert.equal(reloaded.stats.requests, 0);
+});
+
+test('a failed inventory read is neither cached nor remembered', async () => {
+    const cache = mapCache();
+    let status = 404;
+    const fetcher = new ModelFetcher({ cache, fetch: async () => new Response('x', { status }) });
+    await assert.rejects(fetcher.text('https://source.test/f.idx'));
+    assert.equal(cache.store.size, 0);
+    status = 200;
+    assert.equal(await fetcher.text('https://source.test/f.idx'), 'x');
+});
+
+test('the in-memory inventory cache stays under its character budget, least recently used out first', async () => {
+    const cache = { get: async () => null, put() {} };
+    const calls = [];
+    const fetcher = new ModelFetcher({ cache, textBytes: 25, fetch: async (url) => { calls.push(url); return new Response('x'.repeat(10)); } });
+    for (const name of ['a', 'b', 'c']) await fetcher.text(`https://source.test/${name}.idx`);
+    await new Promise((r) => setTimeout(r, 0));
+    await fetcher.text('https://source.test/c.idx'); // still held
+    await fetcher.text('https://source.test/a.idx'); // dropped for c, read again
+    assert.deepEqual(calls.map((u) => u.slice(-5)), ['a.idx', 'b.idx', 'c.idx', 'a.idx']);
+});
+
 test('cache lookups for every range of a read overlap instead of running one after another', async () => {
     const cache = mapCache();
     const ranges = [0, 1, 2, 3].map((k) => ({ url: 'https://source.test/frame', start: k * 100, end: k * 100 + 9 }));
