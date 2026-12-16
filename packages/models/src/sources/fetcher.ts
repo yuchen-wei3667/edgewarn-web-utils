@@ -39,6 +39,8 @@ interface ModelFetcherOptions {
     fetch?: typeof fetch;
     /** Small text objects (`.idx` inventories, manifests) kept as promises, newest last. */
     textEntries?: number;
+    /** Characters of those text objects kept in memory; one ECMWF ensemble inventory is about 2 MB. */
+    textBytes?: number;
     /** Requests in flight at once. */
     concurrency?: number;
 }
@@ -54,7 +56,12 @@ export class ModelFetcher {
     private active = 0;
     private waiters: Array<{ priority: number; seq: number; wake: () => void }> = [];
     private waiterSeq = 0;
-    private texts = new TtlMap<string, Promise<string>>();
+    private texts = new TtlMap<string, Promise<string>>({
+        onExpire: (_text, url) => this.forgetTextSize(url),
+    });
+    /** Length of each resolved text in `texts`, for the `textBytes` budget. */
+    private textSizes = new Map<string, number>();
+    private textUsed = 0;
     private reads = new Map<string, PendingRead>();
 
     constructor(options: ModelFetcherOptions) {
@@ -88,26 +95,64 @@ export class ModelFetcher {
         }
     }
 
-    /** A small text object, fetched once and remembered; a failure is forgotten so the next call tries again. */
+    /**
+     * A small text object, fetched once and remembered in memory and in the message cache, so a reloaded worker
+     * reads a published inventory from disk instead of the network. A failure is forgotten so the next call tries
+     * again. Memory holds at most `textEntries` objects and `textBytes` characters, least recently used out first.
+     */
     text(url: string): Promise<string> {
         let p = this.texts.get(url);
         if (p) {
             this.texts.touch(url);
             return p;
         }
-        p = this.slot(async () => {
-            const res = await this.fetchImpl(url);
-            if (!res.ok) throw new ModelHttpError(res.status, url);
-            const text = await res.text();
-            this.stats.bytesFetched += text.length;
-            this.stats.requests++;
-            return text;
-        });
-        p.catch(() => this.texts.delete(url));
+        const key = `${url}@text`;
+        p = (async () => {
+            const held = await Promise.resolve(this.opts.cache.get(key)).catch(() => null);
+            if (held) return new TextDecoder().decode(held);
+            return this.slot(async () => {
+                const res = await this.fetchImpl(url);
+                if (!res.ok) throw new ModelHttpError(res.status, url);
+                const text = await res.text();
+                this.stats.bytesFetched += text.length;
+                this.stats.requests++;
+                // A failed write only costs a later re-download.
+                Promise.resolve(this.opts.cache.put(key, new TextEncoder().encode(text))).catch(() => {});
+                return text;
+            });
+        })();
+        const created = p;
+        created.then(
+            (text) => {
+                if (this.texts.get(url) !== created) return;
+                this.textSizes.set(url, text.length);
+                this.textUsed += text.length;
+                const budget = this.opts.textBytes ?? 16 * 1024 * 1024;
+                for (const other of this.texts.keys()) {
+                    if (this.textUsed <= budget) break;
+                    if (other !== url) this.dropText(other);
+                }
+            },
+            () => {
+                if (this.texts.get(url) === created) this.dropText(url);
+            },
+        );
         this.texts.set(url, p);
         const max = this.opts.textEntries ?? 64;
-        while (this.texts.size > max) this.texts.delete(this.texts.keys().next().value!);
+        while (this.texts.size > max) this.dropText(this.texts.keys().next().value!);
         return p;
+    }
+
+    private dropText(url: string): void {
+        this.texts.delete(url);
+        this.forgetTextSize(url);
+    }
+
+    private forgetTextSize(url: string): void {
+        const size = this.textSizes.get(url);
+        if (size === undefined) return;
+        this.textUsed -= size;
+        this.textSizes.delete(url);
     }
 
     /**
