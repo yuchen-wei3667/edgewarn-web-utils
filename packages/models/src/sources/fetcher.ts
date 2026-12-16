@@ -254,9 +254,12 @@ export class ModelFetcher {
                     const last = ranges[run[run.length - 1]];
                     let buf: Uint8Array;
                     try {
+                        // `no-store`: the message cache keeps these bytes already, and Chrome lets only one request
+                        // at a time write a URL's HTTP cache entry, so parallel reads of one object would queue.
                         const res = await this.fetchImpl(first.url, {
                             headers: { Range: `bytes=${first.start}-${last.end ?? ''}` },
                             signal,
+                            cache: 'no-store',
                         });
                         if (!res.ok) throw new ModelHttpError(res.status, first.url);
                         buf = new Uint8Array(await res.arrayBuffer());
@@ -270,10 +273,14 @@ export class ModelFetcher {
                     this.stats.requests++;
                     for (const k of run) {
                         const r = ranges[k];
-                        const msg = buf.slice(
-                            r.start - first.start,
-                            r.end === null ? undefined : r.end - first.start + 1,
-                        );
+                        // A run of one range answered with exactly its bytes is the whole response: no copy.
+                        const msg =
+                            run.length === 1 && r.end !== null && buf.byteLength === r.end - r.start + 1
+                                ? buf
+                                : buf.slice(
+                                      r.start - first.start,
+                                      r.end === null ? undefined : r.end - first.start + 1,
+                                  );
                         out[k] = msg;
                         onProgress?.(++completed, ranges.length);
                         // An aborted read is never written to the cache.
