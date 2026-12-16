@@ -226,8 +226,10 @@ export class ModelFetcher {
         const keyOf = (r: ModelRange) => `${r.url}@${r.start}-${r.end ?? ''}`;
         const out: Uint8Array[] = new Array(ranges.length);
         const missing: number[] = [];
+        // Look every range up at once: a field of many inputs would otherwise wait for one disk read after another.
+        const hits = await Promise.all(ranges.map((r) => this.opts.cache.get(keyOf(r))));
         for (let k = 0; k < ranges.length; k++) {
-            const hit = await this.opts.cache.get(keyOf(ranges[k]));
+            const hit = hits[k];
             if (hit) out[k] = hit;
             else missing.push(k);
         }

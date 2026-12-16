@@ -2,6 +2,36 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ModelFetcher } from '../dist/sources/fetcher.js';
 
+/** A Map-backed byte cache whose reads can be held open, to see whether lookups overlap. */
+function mapCache() {
+    const store = new Map();
+    let open = 0;
+    const cache = {
+        store,
+        maxOpen: 0,
+        async get(key) {
+            open++;
+            cache.maxOpen = Math.max(cache.maxOpen, open);
+            await new Promise((r) => setTimeout(r, 2));
+            open--;
+            return store.get(key) ?? null;
+        },
+        put(key, bytes) { store.set(key, bytes); },
+    };
+    return cache;
+}
+
+test('cache lookups for every range of a read overlap instead of running one after another', async () => {
+    const cache = mapCache();
+    const ranges = [0, 1, 2, 3].map((k) => ({ url: 'https://source.test/frame', start: k * 100, end: k * 100 + 9 }));
+    for (const r of ranges) cache.store.set(`${r.url}@${r.start}-${r.end}`, new Uint8Array(10));
+    const fetcher = new ModelFetcher({ cache, fetch: async () => { throw new Error('network used'); } });
+    const { bytes, fetched } = await fetcher.readRanges(ranges);
+    assert.equal(bytes.length, 4);
+    assert.equal(fetched, 0);
+    assert.equal(cache.maxOpen, 4);
+});
+
 test('range reads skip the HTTP cache, and a single range answered exactly is used without a copy', async () => {
     const inits = [];
     const body = Uint8Array.from([1, 2, 3, 4]);
