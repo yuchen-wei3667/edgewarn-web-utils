@@ -72,6 +72,18 @@ const COMPONENTS_RELATIVE_TO_GRID = 0x08;
 
 /** GRIB2 flag table 3.4 bit 4: adjacent rows scan in opposite directions. */
 const SCAN_ALTERNATING_ROWS = 0x10;
+
+/** Indexed float16 store; the ES2022 lib this package builds against has no `Float16Array` type. */
+type HalfStore = { [index: number]: number };
+/**
+ * The native float16 array (Chrome 135+, Firefox 129+, Safari 18.2+, Node 24+), about 5x faster than `toHalf` per
+ * value. Absent elsewhere, where `toHalf` is used.
+ */
+const NativeHalf = (
+    globalThis as {
+        Float16Array?: new (buffer: ArrayBufferLike, byteOffset: number, length: number) => HalfStore;
+    }
+).Float16Array;
 /** Rows run south to north, west to east, i fastest. The only layout this decoder handles, with or without alternating rows. */
 const SCAN_SOUTH_TO_NORTH = 0x40;
 
@@ -258,6 +270,8 @@ class LevelWriter {
     private readonly ny: number;
     private readonly bitmap: Uint8Array | null;
     private readonly l0: Uint16Array | null;
+    /** `l0` seen as native float16, when the platform has it. */
+    private readonly l0h: HalfStore | null;
     private readonly accs: LevelAccumulator[];
     /** Adjacent rows scan in opposite directions: odd rows (the second, fourth...) arrive east to west. */
     private readonly alternating: boolean;
@@ -276,6 +290,7 @@ class LevelWriter {
         this.ny = ny;
         this.bitmap = bitmap;
         this.l0 = l0;
+        this.l0h = l0 && NativeHalf ? new NativeHalf(l0.buffer, l0.byteOffset, l0.length) : null;
         this.accs = accs;
         this.alternating = alternating;
         this.validMax = validMax;
@@ -313,7 +328,9 @@ class LevelWriter {
             return;
         }
         const col = this.column();
-        if (this.l0) this.l0[this.j * this.nx + col] = toHalf(v);
+        // `Math.fround` first, as `toHalf` does, so both paths round float32 to float16 and give the same bits.
+        if (this.l0h) this.l0h[this.j * this.nx + col] = Math.fround(v);
+        else if (this.l0) this.l0[this.j * this.nx + col] = toHalf(v);
         for (const a of this.accs) a.add(col, v);
         this.step();
     }
