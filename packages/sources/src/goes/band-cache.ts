@@ -72,15 +72,13 @@ export class GoesBandCache {
     async put(key: string, bytes: Uint8Array, start: number): Promise<void> {
         this.remember(key, bytes);
         if (this.disabled) return;
-        const stored = await this.store!
-            .put(
-                entryUrl(key),
-                new Response(bytes.slice() as Uint8Array<ArrayBuffer>, {
-                    headers: { 'content-type': 'application/octet-stream', 'x-goes-range-start': String(start) },
-                }),
-                bytes.byteLength,
-            )
-            .catch(() => false);
+        const stored = await this.store!.put(
+            entryUrl(key),
+            new Response(bytes.slice() as Uint8Array<ArrayBuffer>, {
+                headers: { 'content-type': 'application/octet-stream', 'x-goes-range-start': String(start) },
+            }),
+            bytes.byteLength,
+        ).catch(() => false);
         if (stored) this.stats.puts++;
         else this.stats.putFailures++;
     }

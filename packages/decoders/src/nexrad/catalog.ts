@@ -11,13 +11,20 @@ export const NEXRAD_MOMENT_OF: Readonly<Record<NexradProductId, string>> = {
 };
 
 /** The Level III product letter that carries a moment (`N1G` is velocity at the second tilt). */
-export const LEVEL3_PRODUCT_LETTER: Readonly<Record<string, string>> = { REF: 'B', VEL: 'G', ZDR: 'X', RHO: 'C' };
+export const LEVEL3_PRODUCT_LETTER: Readonly<Record<string, string>> = {
+    REF: 'B',
+    VEL: 'G',
+    ZDR: 'X',
+    RHO: 'C',
+};
 
 /** Whether Level III carries `moment`. Spectrum width and differential phase have no digital radial product. */
 export const hasLevel3Moment = (moment: string): boolean => moment in LEVEL3_PRODUCT_LETTER;
 
 /** Only velocity shows range-folded gates (purple); every other product hides them. */
-export const NEXRAD_FOLD_COLOR: Readonly<Partial<Record<NexradProductId, readonly [number, number, number]>>> = {
+export const NEXRAD_FOLD_COLOR: Readonly<
+    Partial<Record<NexradProductId, readonly [number, number, number]>>
+> = {
     VRADH: [0.55, 0.1, 0.65],
 };
 

@@ -8,7 +8,10 @@ import type { ByteSource } from '@edgewarn/web-utils/goes';
  * object (`this.fetcher(...)`), so stored fetchers are wrapped to be called
  * plainly.
  */
-export const unbound = (f: typeof fetch): typeof fetch => (input, init) => f(input, init);
+export const unbound =
+    (f: typeof fetch): typeof fetch =>
+    (input, init) =>
+        f(input, init);
 
 const DEFAULT_HEAD_BYTES = 256 * 1024;
 
@@ -62,11 +65,16 @@ export class ReadAheadSource implements ByteSource {
     }
 
     /** Buffered bytes right now (head plus blocks); 0 after `release()`. */
-    get bufferedBlocks(): number { return this.blocks.size + (this.head ? 1 : 0); }
+    get bufferedBlocks(): number {
+        return this.blocks.size + (this.head ? 1 : 0);
+    }
 
     private async fetchRange(offset: number, length: number, signal?: AbortSignal): Promise<Uint8Array> {
         this.requests++;
-        const res = await this.fetcher(this.url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` }, signal });
+        const res = await this.fetcher(this.url, {
+            headers: { Range: `bytes=${offset}-${offset + length - 1}` },
+            signal,
+        });
         if (res.status !== 206 && res.status !== 200) throw new GoesHttpError(res.status, this.url);
         const buf = new Uint8Array(await res.arrayBuffer());
         this.bytesFetched += buf.length;
@@ -78,7 +86,9 @@ export class ReadAheadSource implements ByteSource {
     private headBlock(signal?: AbortSignal): Promise<Uint8Array> {
         if (!this.head) {
             const p = this.fetchRange(0, this.headBytes, signal);
-            p.catch(() => { if (this.head === p) this.head = null; });
+            p.catch(() => {
+                if (this.head === p) this.head = null;
+            });
             this.head = p;
         }
         return this.head;
@@ -100,19 +110,24 @@ export class ReadAheadSource implements ByteSource {
     async read(offset: number, length: number, signal?: AbortSignal): Promise<Uint8Array> {
         const head = await this.headBlock(signal);
         if (offset + length <= head.length) return head.subarray(offset, offset + length);
-        const first = Math.floor(offset / this.blockBytes), last = Math.floor((offset + length - 1) / this.blockBytes);
+        const first = Math.floor(offset / this.blockBytes),
+            last = Math.floor((offset + length - 1) / this.blockBytes);
         if (first === last) {
             const b = await this.block(first, signal);
             const at = offset - first * this.blockBytes;
-            if (at + length > b.length) throw new RangeError(`Read past end of ${this.url}: ${offset}+${length}`);
+            if (at + length > b.length)
+                throw new RangeError(`Read past end of ${this.url}: ${offset}+${length}`);
             return b.subarray(at, at + length);
         }
         const out = new Uint8Array(length);
-        const parts = await Promise.all(Array.from({ length: last - first + 1 }, (_, i) => this.block(first + i, signal)));
+        const parts = await Promise.all(
+            Array.from({ length: last - first + 1 }, (_, i) => this.block(first + i, signal)),
+        );
         let filled = 0;
         parts.forEach((b, i) => {
             const blockStart = (first + i) * this.blockBytes;
-            const from = Math.max(0, offset - blockStart), to = Math.min(b.length, offset + length - blockStart);
+            const from = Math.max(0, offset - blockStart),
+                to = Math.min(b.length, offset + length - blockStart);
             out.set(b.subarray(from, to), filled);
             filled += to - from;
         });
@@ -121,7 +136,17 @@ export class ReadAheadSource implements ByteSource {
     }
 
     stream(offset: number, length: number, signal?: AbortSignal): AsyncIterable<Uint8Array> {
-        return streamRange(this.fetcher, this.url, offset, length, (n) => { this.requests += n ? 0 : 1; this.bytesFetched += n; }, signal);
+        return streamRange(
+            this.fetcher,
+            this.url,
+            offset,
+            length,
+            (n) => {
+                this.requests += n ? 0 : 1;
+                this.bytesFetched += n;
+            },
+            signal,
+        );
     }
 
     release(): void {
@@ -132,12 +157,18 @@ export class ReadAheadSource implements ByteSource {
 
 /** Stream one ranged GET; `count(0)` marks the request, `count(n)` each piece's bytes. */
 async function* streamRange(
-    fetcher: typeof fetch, url: string, offset: number, length: number, count: (n: number) => void, signal?: AbortSignal,
+    fetcher: typeof fetch,
+    url: string,
+    offset: number,
+    length: number,
+    count: (n: number) => void,
+    signal?: AbortSignal,
 ): AsyncIterable<Uint8Array> {
     count(0);
     const res = await fetcher(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` }, signal });
     if ((res.status !== 206 && res.status !== 200) || !res.body) throw new GoesHttpError(res.status, url);
-    let skip = res.status === 200 ? offset : 0, left = length;
+    let skip = res.status === 200 ? offset : 0,
+        left = length;
     const reader = res.body.getReader();
     try {
         while (left > 0) {
@@ -145,7 +176,11 @@ async function* streamRange(
             if (done) throw new Error(`GOES range response ended ${left} bytes early for ${url}`);
             count(value.length);
             let piece = value;
-            if (skip) { const k = Math.min(skip, piece.length); skip -= k; piece = piece.subarray(k); }
+            if (skip) {
+                const k = Math.min(skip, piece.length);
+                skip -= k;
+                piece = piece.subarray(k);
+            }
             if (piece.length > left) piece = piece.subarray(0, left);
             left -= piece.length;
             if (piece.length) yield piece;

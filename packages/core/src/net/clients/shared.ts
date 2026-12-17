@@ -17,9 +17,18 @@ export interface ClientConfig {
 }
 
 /** `fetchWithTimeout` through the client's own fetch and timeout. */
-export async function request(config: ClientConfig, url: string | URL, init: Omit<RequestInit, 'signal'> & { signal?: AbortSignal } = {}): Promise<Response> {
+export async function request(
+    config: ClientConfig,
+    url: string | URL,
+    init: Omit<RequestInit, 'signal'> & { signal?: AbortSignal } = {},
+): Promise<Response> {
     if (new URL(url).protocol !== 'https:') throw new Error('Upstream URL must be an https URL');
     const headers = new Headers(init.headers);
     if (config.userAgent !== null) headers.set('User-Agent', config.userAgent ?? DEFAULT_NWS_USER_AGENT);
-    return fetchWithTimeout(url, { ...init, headers, fetcher: config.fetch, ...(config.timeoutMs !== undefined ? { timeoutMs: config.timeoutMs } : {}) });
+    return fetchWithTimeout(url, {
+        ...init,
+        headers,
+        fetcher: config.fetch,
+        ...(config.timeoutMs !== undefined ? { timeoutMs: config.timeoutMs } : {}),
+    });
 }

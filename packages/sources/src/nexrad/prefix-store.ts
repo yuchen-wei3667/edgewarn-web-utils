@@ -39,7 +39,9 @@ export class CacheStoragePrefixStore implements NexradPrefixStore {
         await this.store
             .put(
                 key,
-                new Response(bytes.slice() as Uint8Array<ArrayBuffer>, { headers: { 'x-nexrad-bytes': String(bytes.byteLength) } }),
+                new Response(bytes.slice() as Uint8Array<ArrayBuffer>, {
+                    headers: { 'x-nexrad-bytes': String(bytes.byteLength) },
+                }),
                 bytes.byteLength,
                 (held) => Number(held?.headers.get('x-nexrad-bytes') ?? 0) < bytes.byteLength,
             )

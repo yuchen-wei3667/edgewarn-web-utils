@@ -88,7 +88,11 @@ export class ModelFetcher {
             let next = -1;
             this.waiters.forEach((w, i) => {
                 const best = this.waiters[next];
-                if (next < 0 || w.priority < best.priority || (w.priority === best.priority && w.seq < best.seq))
+                if (
+                    next < 0 ||
+                    w.priority < best.priority ||
+                    (w.priority === best.priority && w.seq < best.seq)
+                )
                     next = i;
             });
             if (next >= 0) this.waiters.splice(next, 1)[0].wake();
@@ -333,7 +337,9 @@ export class ModelFetcher {
                         // An aborted read is never written to the cache.
                         if (signal?.aborted) continue;
                         // A failed write only costs a later re-download.
-                        Promise.resolve(this.opts.cache.put(keyOf(r), msg, signal, priority())).catch(() => {});
+                        Promise.resolve(this.opts.cache.put(keyOf(r), msg, signal, priority())).catch(
+                            () => {},
+                        );
                     }
                 }, priority()),
             ),

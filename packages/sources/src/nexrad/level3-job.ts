@@ -6,7 +6,12 @@
  * SAILS scans the lowest tilt again during the volume; each extra scan publishes N0 products under its own start time
  * (`TLX_N0B_2026_10_20_00_10_59` inside the volume of 00:09:35). A job for one of them names that key in `source.scan`.
  */
-import { LEVEL3_PRODUCT_LETTER, decodeLevel3Radial, groupTilts, parseLevel3Header } from '@edgewarn/web-utils/nexrad';
+import {
+    LEVEL3_PRODUCT_LETTER,
+    decodeLevel3Radial,
+    groupTilts,
+    parseLevel3Header,
+} from '@edgewarn/web-utils/nexrad';
 import type { CutField, ElevationSummary, Level3Header, Level3Tilt } from '@edgewarn/web-utils/nexrad';
 import type { ExpiryCache } from '@edgewarn/web-utils/net';
 import { NEXRAD_LEVEL3_URL, NEXRAD_LIMITS } from './config.ts';
@@ -29,7 +34,14 @@ export interface Level3Job {
 
 /** What a Level III read reports. Structurally a subset of a decode worker's messages. */
 export type Level3Message =
-    | { type: 'vcp'; jobId: number; volumeId: string; vcp: number; elevations: ElevationSummary[]; selected: number | null }
+    | {
+          type: 'vcp';
+          jobId: number;
+          volumeId: string;
+          vcp: number;
+          elevations: ElevationSummary[];
+          selected: number | null;
+      }
     | {
           type: 'revision';
           jobId: number;
@@ -100,7 +112,10 @@ async function readTilt(
 async function probeTilts(site: string, volumeId: string, deps: Level3JobDeps): Promise<Level3Tilt[]> {
     const tilts = deps.limits?.level3Tilts ?? NEXRAD_LIMITS.level3Tilts;
     const candidates = MOMENT_ORDER.flatMap((moment) =>
-        Array.from({ length: tilts }, (_, tilt) => ({ moment, product: `N${tilt}${LEVEL3_PRODUCT_LETTER[moment]}` })),
+        Array.from({ length: tilts }, (_, tilt) => ({
+            moment,
+            product: `N${tilt}${LEVEL3_PRODUCT_LETTER[moment]}`,
+        })),
     );
     const found = await Promise.all(
         candidates.map(({ moment, product }) => readTilt(site, moment, product, volumeId, deps)),
@@ -174,7 +189,11 @@ async function postProduct(
 }
 
 /** Download and decode the tilt of `job.moments[0]` nearest `job.elevation.angle`, or the SAILS scan `source.scan`. */
-export async function runLevel3Job(job: Level3Job, deps: Level3JobDeps, state: { bytesRead: number }): Promise<void> {
+export async function runLevel3Job(
+    job: Level3Job,
+    deps: Level3JobDeps,
+    state: { bytesRead: number },
+): Promise<void> {
     const moment = job.moments[0];
     if (!(moment in LEVEL3_PRODUCT_LETTER)) throw new Error(`Level III has no ${moment}`);
     const scan = job.source?.kind === 'level3' ? job.source.scan : undefined;
@@ -190,7 +209,11 @@ export async function runLevel3Job(job: Level3Job, deps: Level3JobDeps, state: {
     let chosen: { group: (typeof groups)[number]; tilt: Level3Tilt } | null = null;
     for (const group of groups) {
         const tilt = group.members.find((t) => t.moment === moment);
-        if (tilt && (!chosen || Math.abs(group.nominalAngle - target) < Math.abs(chosen.group.nominalAngle - target) - 1e-9))
+        if (
+            tilt &&
+            (!chosen ||
+                Math.abs(group.nominalAngle - target) < Math.abs(chosen.group.nominalAngle - target) - 1e-9)
+        )
             chosen = { group, tilt };
     }
     if (!chosen) throw new Error(`Level III has no ${moment}`);

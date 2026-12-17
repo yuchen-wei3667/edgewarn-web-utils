@@ -393,7 +393,10 @@ export function buildLevelContours(
     offset: number,
     interval: number | undefined,
     proj: GridProjection,
-): { lines: { value: number; major: boolean; coordinates: [number, number][] }[]; centers: PressureCenter[] } {
+): {
+    lines: { value: number; major: boolean; coordinates: [number, number][] }[];
+    centers: PressureCenter[];
+} {
     const values = new Float32Array(nx * ny);
     for (let k = 0; k < values.length; k++) values[k] = fromHalf(data[k]) + offset;
     const grid: IsobarLevelGrid = { nx, ny, factor, values };

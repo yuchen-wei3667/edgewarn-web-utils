@@ -149,7 +149,8 @@ export function combineInputs(
             const data = new Uint16Array(n);
             for (let k = 0; k < n; k++) {
                 const frozen = on(snow[k]) || on(sleet[k]) || on(frz[k]);
-                const value = frozen || on(rain[k]) ? precipTypeValue(fromHalf(rate[k]), frozen ? 1 : 0) : NaN;
+                const value =
+                    frozen || on(rain[k]) ? precipTypeValue(fromHalf(rate[k]), frozen ? 1 : 0) : NaN;
                 data[k] = Number.isNaN(value) ? HALF_NAN : toHalf(value);
             }
             return { data, channels: 1 };

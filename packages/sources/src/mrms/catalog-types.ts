@@ -2,8 +2,21 @@
 export type PoolMode = 'max' | 'nearest' | 'maxAbs';
 
 export type MrmsGroup =
-    | 'reflectivity' | 'isothermal' | 'reflectivity3d' | 'dualpol3d' | 'echotops' | 'hail' | 'rotation'
-    | 'vil' | 'precip' | 'qpe' | 'flash' | 'lightning' | 'environment' | 'quality' | 'other';
+    | 'reflectivity'
+    | 'isothermal'
+    | 'reflectivity3d'
+    | 'dualpol3d'
+    | 'echotops'
+    | 'hail'
+    | 'rotation'
+    | 'vil'
+    | 'precip'
+    | 'qpe'
+    | 'flash'
+    | 'lightning'
+    | 'environment'
+    | 'quality'
+    | 'other';
 
 export interface MrmsFamily {
     /** Shared prefix of the S3 directory, e.g. 'MergedReflectivityQC'. */

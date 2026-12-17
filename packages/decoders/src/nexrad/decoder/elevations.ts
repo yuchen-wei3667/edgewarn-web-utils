@@ -26,11 +26,20 @@ export function buildElevations(vcp: Vcp): ElevationPlan[] {
         const cut = cuts[i];
         const next = cuts[i + 1];
         const components: ElevationComponent[] = [{ cut: cut.number, kind: cut.kind, angle: cut.angle }];
-        if (cut.kind === 'S' && next?.kind === 'D' && Math.abs(next.angle - cut.angle) <= PAIR_MAX_ANGLE_GAP) {
+        if (
+            cut.kind === 'S' &&
+            next?.kind === 'D' &&
+            Math.abs(next.angle - cut.angle) <= PAIR_MAX_ANGLE_GAP
+        ) {
             components.push({ cut: next.number, kind: 'D', angle: next.angle });
             i++;
         }
-        plans.push({ id: plans.length, nominalAngle: cut.angle, components, paired: components.length === 2 });
+        plans.push({
+            id: plans.length,
+            nominalAngle: cut.angle,
+            components,
+            paired: components.length === 2,
+        });
     }
     return plans;
 }
@@ -52,7 +61,11 @@ export function elevationMoments(plan: ElevationPlan): string[] {
 type MomentReadiness = 'none' | 'pending' | 'provisional' | 'final';
 
 /** `doneCuts`: VCP cut numbers fully received so far. */
-export function momentReadiness(plan: ElevationPlan, moment: string, doneCuts: ReadonlySet<number>): MomentReadiness {
+export function momentReadiness(
+    plan: ElevationPlan,
+    moment: string,
+    doneCuts: ReadonlySet<number>,
+): MomentReadiness {
     const owners = ownersOf(plan, moment);
     if (!owners.length) return 'none';
     const last = owners[owners.length - 1];
@@ -80,11 +93,16 @@ export function pickElevation(
     for (const plan of plans) {
         if (!ownersOf(plan, moment).length) continue;
         const gap = Math.abs(plan.nominalAngle - target);
-        if (gap < bestGap - 1e-9) { best = plan; bestGap = gap; }
+        if (gap < bestGap - 1e-9) {
+            best = plan;
+            bestGap = gap;
+        }
     }
     if (!best || occurrence === 0) return best;
     const tilt = best.nominalAngle;
     return (
-        plans.filter((plan) => ownersOf(plan, moment).length && sameTilt(plan.nominalAngle, tilt))[occurrence] ?? null
+        plans.filter((plan) => ownersOf(plan, moment).length && sameTilt(plan.nominalAngle, tilt))[
+            occurrence
+        ] ?? null
     );
 }

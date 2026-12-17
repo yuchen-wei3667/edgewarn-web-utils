@@ -28,7 +28,6 @@ export interface TimeHeightGrid {
     w?: Float32Array;
 }
 
-
 export function buildTimeHeight(columns: readonly Column[]): TimeHeightGrid {
     const sorted = [...columns].sort((a, b) => a.validMs - b.validMs);
     const levels = [...new Set(sorted.flatMap((c) => Array.from(c.p).slice(1)))].sort((a, b) => b - a);
@@ -36,8 +35,13 @@ export function buildTimeHeight(columns: readonly Column[]): TimeHeightGrid {
     const size = levels.length * ncol;
     const make = () => new Float32Array(size).fill(Number.NaN);
     const grid: TimeHeightGrid = {
-        times: sorted.map((c) => c.validMs), levels, surfaceP: Float32Array.from(sorted, (c) => c.p[0]),
-        rh: make(), thetaE: make(), u: make(), v: make(),
+        times: sorted.map((c) => c.validMs),
+        levels,
+        surfaceP: Float32Array.from(sorted, (c) => c.p[0]),
+        rh: make(),
+        thetaE: make(),
+        u: make(),
+        v: make(),
     };
     const withW = ncol > 0 && sorted.every((c) => c.vertical);
     if (withW) grid.w = make();
@@ -47,7 +51,9 @@ export function buildTimeHeight(columns: readonly Column[]): TimeHeightGrid {
         for (let k = 1; k < c.p.length; k++) {
             const at = (rowOf.get(c.p[k]) as number) * ncol + col;
             grid.rh[at] = relativeHumidity(c.t[k], c.td[k]);
-            grid.thetaE[at] = Number.isFinite(c.td[k]) ? equivalentPotentialTemperature(c.p[k], c.t[k], c.td[k]) : Number.NaN;
+            grid.thetaE[at] = Number.isFinite(c.td[k])
+                ? equivalentPotentialTemperature(c.p[k], c.t[k], c.td[k])
+                : Number.NaN;
             grid.u[at] = c.u[k];
             grid.v[at] = c.v[k];
             if (grid.w && c.vertical) grid.w[at] = c.vertical.values[k];

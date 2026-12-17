@@ -3,8 +3,10 @@ import type { ClientConfig } from './shared.ts';
 import { normalizeUpstreamBaseUrl } from '../http-config.ts';
 
 /** NOAA/NHC operational forecast geometry; this service is not time enabled. */
-export const TROPICAL_SOURCE_URL = 'https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather_summary/MapServer';
-export const CONE_DESCRIPTION = 'The cone shows uncertainty in the storm center’s track. Impacts can occur outside the cone; it does not show storm size.';
+export const TROPICAL_SOURCE_URL =
+    'https://mapservices.weather.noaa.gov/tropical/rest/services/tropical/NHC_tropical_weather_summary/MapServer';
+export const CONE_DESCRIPTION =
+    'The cone shows uncertainty in the storm center’s track. Impacts can occur outside the cone; it does not show storm size.';
 type CycloneKind = 'cone' | 'track' | 'point';
 export interface CycloneProperties extends Record<string, unknown> {
     kind: CycloneKind;
@@ -56,7 +58,12 @@ export function cycloneCategory(wind: unknown): CycloneCategory | null {
 /** NHC names include the storm type ("Tropical Storm Rachel"); the popup shows the category separately. */
 export function bareStormName(value: unknown): string {
     const name = typeof value === 'string' ? value.trim() : '';
-    return name.replace(/^(Major Hurricane|Hurricane|(Sub|Post-|Potential )?Tropical (Storm|Depression|Cyclone))\s+/i, '') || name;
+    return (
+        name.replace(
+            /^(Major Hurricane|Hurricane|(Sub|Post-|Potential )?Tropical (Storm|Depression|Cyclone))\s+/i,
+            '',
+        ) || name
+    );
 }
 
 export const KNOTS_TO_MPH = 1.15078;
@@ -76,40 +83,78 @@ export async function fetchCycloneForecasts(
     signal?: AbortSignal,
     config: NHCClientConfig = {},
 ): Promise<CycloneCollection> {
-    const layers = [{ id: 7, kind: 'cone' }, { id: 6, kind: 'track' }, { id: 5, kind: 'point' }] as const;
+    const layers = [
+        { id: 7, kind: 'cone' },
+        { id: 6, kind: 'track' },
+        { id: 5, kind: 'point' },
+    ] as const;
     const baseUrl = normalizeUpstreamBaseUrl(config.baseUrl, TROPICAL_SOURCE_URL);
-    const collections = await Promise.all(layers.map(async ({ id, kind }) => {
-        const features: CycloneCollection['features'] = [];
-        // Page by stable object ID so a truncated ArcGIS response never silently drops storms.
-        for (let offset = 0; ;) {
-            const params = new URLSearchParams({ where: '1=1', outFields: '*', outSR: '4326', f: 'geojson',
-                orderByFields: 'objectid ASC', resultOffset: String(offset), resultRecordCount: '1000' });
-            const response = await request({ timeoutMs: 15000, ...config }, `${baseUrl}/${id}/query?${params}`, { signal });
-            if (!response.ok) throw new Error(`NOAA tropical feed returned ${response.status}`);
-            const data = await response.json();
-            if (data.error || data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
-                throw new Error('Invalid NOAA tropical forecast response');
+    const collections = await Promise.all(
+        layers.map(async ({ id, kind }) => {
+            const features: CycloneCollection['features'] = [];
+            // Page by stable object ID so a truncated ArcGIS response never silently drops storms.
+            for (let offset = 0; ;) {
+                const params = new URLSearchParams({
+                    where: '1=1',
+                    outFields: '*',
+                    outSR: '4326',
+                    f: 'geojson',
+                    orderByFields: 'objectid ASC',
+                    resultOffset: String(offset),
+                    resultRecordCount: '1000',
+                });
+                const response = await request(
+                    { timeoutMs: 15000, ...config },
+                    `${baseUrl}/${id}/query?${params}`,
+                    { signal },
+                );
+                if (!response.ok) throw new Error(`NOAA tropical feed returned ${response.status}`);
+                const data = await response.json();
+                if (data.error || data.type !== 'FeatureCollection' || !Array.isArray(data.features)) {
+                    throw new Error('Invalid NOAA tropical forecast response');
+                }
+                for (const feature of data.features as GeoJSON.Feature[]) {
+                    const type = feature.geometry?.type;
+                    const allowed =
+                        kind === 'cone'
+                            ? ['Polygon', 'MultiPolygon']
+                            : kind === 'track'
+                              ? ['LineString', 'MultiLineString']
+                              : ['Point'];
+                    if (!type || !allowed.includes(type))
+                        throw new Error('Unexpected NOAA tropical geometry');
+                    const props = Object.fromEntries(
+                        Object.entries(feature.properties ?? {}).map(([key, value]) => [
+                            key.toLowerCase(),
+                            value,
+                        ]),
+                    );
+                    const current = props.tau != null && Number(props.tau) === 0;
+                    features.push({
+                        ...feature,
+                        properties: {
+                            ...props,
+                            kind,
+                            _color: cycloneColor(props.maxwind),
+                            _label:
+                                kind === 'point'
+                                    ? current
+                                        ? String(props.stormname ?? 'Cyclone')
+                                        : String(props.datelbl ?? '')
+                                    : '',
+                        },
+                    });
+                }
+                if (!data.exceededTransferLimit && data.features.length < 1000) break;
+                if (!data.features.length || offset >= 10000)
+                    throw new Error('Incomplete NOAA tropical forecast response');
+                offset += data.features.length;
             }
-            for (const feature of data.features as GeoJSON.Feature[]) {
-                const type = feature.geometry?.type;
-                const allowed = kind === 'cone' ? ['Polygon', 'MultiPolygon'] : kind === 'track' ? ['LineString', 'MultiLineString'] : ['Point'];
-                if (!type || !allowed.includes(type)) throw new Error('Unexpected NOAA tropical geometry');
-                const props = Object.fromEntries(Object.entries(feature.properties ?? {}).map(([key, value]) => [key.toLowerCase(), value]));
-                const current = props.tau != null && Number(props.tau) === 0;
-                features.push({ ...feature, properties: { ...props, kind,
-                    _color: cycloneColor(props.maxwind),
-                    _label: kind === 'point' ? (current ? String(props.stormname ?? 'Cyclone') : String(props.datelbl ?? '')) : '',
-                } });
-            }
-            if (!data.exceededTransferLimit && data.features.length < 1000) break;
-            if (!data.features.length || offset >= 10000) throw new Error('Incomplete NOAA tropical forecast response');
-            offset += data.features.length;
-        }
-        return features;
-    }));
+            return features;
+        }),
+    );
     return { type: 'FeatureCollection', features: collections.flat() };
 }
-
 
 /** NOAA/NHC cone, track and point forecast layers. */
 export class NHCClient {

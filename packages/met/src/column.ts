@@ -1,6 +1,10 @@
 import { dewpointFromRelativeHumidity } from './bolton.ts';
 import {
-    SOUNDING_GRAVITY, SOUNDING_KELVIN_OFFSET, SOUNDING_RD, SOUNDING_STANDARD_LAPSE_K_PER_M, SOUNDING_SURFACE_GAP_HPA,
+    SOUNDING_GRAVITY,
+    SOUNDING_KELVIN_OFFSET,
+    SOUNDING_RD,
+    SOUNDING_STANDARD_LAPSE_K_PER_M,
+    SOUNDING_SURFACE_GAP_HPA,
 } from './constants.ts';
 import type { Column } from './types.ts';
 
@@ -38,7 +42,10 @@ export function rotateWind(gu: number, gv: number, angle: number): [number, numb
     return [gu * cos + gv * sin, -gu * sin + gv * cos];
 }
 
-export interface SurfacePressure { p: number; method: 'bracket' | 'hypsometric' }
+export interface SurfacePressure {
+    p: number;
+    method: 'bracket' | 'hypsometric';
+}
 
 /**
  * The model's surface pressure, from what the copy has: it carries no surface pressure, and MSL pressure is not it.
@@ -48,13 +55,18 @@ export interface SurfacePressure { p: number; method: 'bracket' | 'hypsometric' 
  * level. `levels` run from the highest pressure up.
  */
 export function surfacePressure(
-    levels: readonly Pick<RawLevel, 'p' | 'z' | 't'>[], hsurf: number, lapseKPerM: number = SOUNDING_STANDARD_LAPSE_K_PER_M,
+    levels: readonly Pick<RawLevel, 'p' | 'z' | 't'>[],
+    hsurf: number,
+    lapseKPerM: number = SOUNDING_STANDARD_LAPSE_K_PER_M,
 ): SurfacePressure | null {
     if (!levels.length || !Number.isFinite(hsurf)) return null;
     const first = levels[0];
     if (hsurf < first.z) {
-        const meanK = first.t + SOUNDING_KELVIN_OFFSET + lapseKPerM * (first.z - hsurf) / 2;
-        return { p: first.p * Math.exp(SOUNDING_GRAVITY * (first.z - hsurf) / (SOUNDING_RD * meanK)), method: 'hypsometric' };
+        const meanK = first.t + SOUNDING_KELVIN_OFFSET + (lapseKPerM * (first.z - hsurf)) / 2;
+        return {
+            p: first.p * Math.exp((SOUNDING_GRAVITY * (first.z - hsurf)) / (SOUNDING_RD * meanK)),
+            method: 'hypsometric',
+        };
     }
     for (let k = 0; k + 1 < levels.length; k++) {
         const lo = levels[k];
@@ -67,7 +79,11 @@ export function surfacePressure(
     return null;
 }
 
-export interface BuiltColumn { column: Column; surfaceP: SurfacePressure; dropped: number }
+export interface BuiltColumn {
+    column: Column;
+    surfaceP: SurfacePressure;
+    dropped: number;
+}
 
 /**
  * One valid time's column, surface row first. A level is dropped when its pressure, height or temperature is missing,
@@ -82,9 +98,16 @@ export interface BuildColumnOptions {
 }
 
 export function buildColumn(
-    validMs: number, rawLevels: readonly RawLevel[], surface: RawSurface, rotation: number, vertical = false, options: BuildColumnOptions = {},
+    validMs: number,
+    rawLevels: readonly RawLevel[],
+    surface: RawSurface,
+    rotation: number,
+    vertical = false,
+    options: BuildColumnOptions = {},
 ): BuiltColumn | null {
-    const usable = rawLevels.filter((l) => Number.isFinite(l.p) && Number.isFinite(l.z) && Number.isFinite(l.t));
+    const usable = rawLevels.filter(
+        (l) => Number.isFinite(l.p) && Number.isFinite(l.z) && Number.isFinite(l.t),
+    );
     const ps = surfacePressure(usable, surface.hsurf, options.lapseKPerM);
     if (!ps || !Number.isFinite(surface.t)) return null;
     const [su, sv] = rotateWind(surface.gu, surface.gv, rotation);
@@ -93,30 +116,52 @@ export function buildColumn(
     const kept: RawLevel[] = [];
     let topZ = surface.hsurf;
     for (const level of usable) {
-        if (level.p >= ps.p - (options.surfaceGapHpa ?? SOUNDING_SURFACE_GAP_HPA) || level.z <= topZ) continue;
+        if (level.p >= ps.p - (options.surfaceGapHpa ?? SOUNDING_SURFACE_GAP_HPA) || level.z <= topZ)
+            continue;
         kept.push(level);
         topZ = level.z;
     }
     if (!kept.length) return null;
 
     const n = kept.length + 1;
-    const p = new Float32Array(n), z = new Float32Array(n), t = new Float32Array(n), td = new Float32Array(n);
-    const u = new Float32Array(n), v = new Float32Array(n);
+    const p = new Float32Array(n),
+        z = new Float32Array(n),
+        t = new Float32Array(n),
+        td = new Float32Array(n);
+    const u = new Float32Array(n),
+        v = new Float32Array(n);
     const surfaceTd = dewpointFromRelativeHumidity(surface.t, surface.rh);
-    p[0] = ps.p; z[0] = surface.hsurf; t[0] = surface.t; td[0] = surfaceTd; u[0] = su; v[0] = sv;
+    p[0] = ps.p;
+    z[0] = surface.hsurf;
+    t[0] = surface.t;
+    td[0] = surfaceTd;
+    u[0] = su;
+    v[0] = sv;
     kept.forEach((level, k) => {
         const [lu, lv] = rotateWind(level.gu, level.gv, rotation);
-        p[k + 1] = level.p; z[k + 1] = level.z; t[k + 1] = level.t;
+        p[k + 1] = level.p;
+        z[k + 1] = level.z;
+        t[k + 1] = level.t;
         td[k + 1] = dewpointFromRelativeHumidity(level.t, level.rh);
-        u[k + 1] = lu; v[k + 1] = lv;
+        u[k + 1] = lu;
+        v[k + 1] = lv;
     });
     const column: Column = {
-        validMs, p, z, t, td, u, v,
+        validMs,
+        p,
+        z,
+        t,
+        td,
+        u,
+        v,
         surface: { p: p[0], z: z[0], t: t[0], td: td[0], u: u[0], v: v[0] },
     };
     if (vertical && kept.every((l) => l.w !== undefined)) {
         // The surface row has no vertical velocity: NaN, not the lowest level's.
-        column.vertical = { units: 'm/s', values: Float32Array.from([Number.NaN, ...kept.map((l) => l.w as number)]) };
+        column.vertical = {
+            units: 'm/s',
+            values: Float32Array.from([Number.NaN, ...kept.map((l) => l.w as number)]),
+        };
     }
     return { column, surfaceP: ps, dropped: rawLevels.length - kept.length };
 }

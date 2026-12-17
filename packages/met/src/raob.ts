@@ -30,20 +30,38 @@ export interface RaobStation {
     lon: number;
 }
 
-const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+const isFiniteNumber = (value: unknown): value is number =>
+    typeof value === 'number' && Number.isFinite(value);
 
 /** The online stations of the IEM RAOB network. Features without a point or an id are skipped. */
 export function parseRaobStations(geojson: unknown): RaobStation[] {
     const features = (geojson as { features?: unknown } | null)?.features;
     if (!Array.isArray(features)) return [];
     const stations: RaobStation[] = [];
-    for (const feature of features as { id?: unknown; properties?: { sname?: unknown; online?: unknown }; geometry?: { coordinates?: unknown } }[]) {
+    for (const feature of features as {
+        id?: unknown;
+        properties?: { sname?: unknown; online?: unknown };
+        geometry?: { coordinates?: unknown };
+    }[]) {
         const coordinates = feature?.geometry?.coordinates;
-        if (typeof feature?.id !== 'string' || !Array.isArray(coordinates) || feature.properties?.online === false) continue;
+        if (
+            typeof feature?.id !== 'string' ||
+            !Array.isArray(coordinates) ||
+            feature.properties?.online === false
+        )
+            continue;
         const [lon, lat] = coordinates as unknown[];
         if (!isFiniteNumber(lat) || !isFiniteNumber(lon)) continue;
         const name = typeof feature.properties?.sname === 'string' ? feature.properties.sname : feature.id;
-        stations.push({ id: feature.id, name: name.replace(/\s+--.*$/, '').replace(/\s+/g, ' ').trim(), lat, lon });
+        stations.push({
+            id: feature.id,
+            name: name
+                .replace(/\s+--.*$/, '')
+                .replace(/\s+/g, ' ')
+                .trim(),
+            lat,
+            lon,
+        });
     }
     return stations;
 }
@@ -54,7 +72,12 @@ export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: numbe
 }
 
 /** The `count` stations nearest a point, nearest first, each with its distance. */
-export function nearestRaobStations(stations: readonly RaobStation[], lat: number, lon: number, count: number): { station: RaobStation; km: number }[] {
+export function nearestRaobStations(
+    stations: readonly RaobStation[],
+    lat: number,
+    lon: number,
+    count: number,
+): { station: RaobStation; km: number }[] {
     return stations
         .map((station) => ({ station, km: distanceKm(lat, lon, station.lat, station.lon) }))
         .sort((a, b) => a.km - b.km)
@@ -87,7 +110,14 @@ export function raobTimestamp(ms: number): string {
 export const raobProfileUrl = (stationId: string, ms: number, baseUrl: string = RAOB_PROFILE_URL): string =>
     `${baseUrl}?ts=${raobTimestamp(ms)}&station=${encodeURIComponent(stationId)}`;
 
-interface RaobRow { pres?: unknown; hght?: unknown; tmpc?: unknown; dwpc?: unknown; drct?: unknown; sknt?: unknown }
+interface RaobRow {
+    pres?: unknown;
+    hght?: unknown;
+    tmpc?: unknown;
+    dwpc?: unknown;
+    drct?: unknown;
+    sknt?: unknown;
+}
 
 /**
  * One IEM reply as a `Column`, or null when the station sent nothing usable. A row needs a pressure, a height and a
@@ -99,7 +129,13 @@ export function parseRaobColumn(json: unknown, validMs: number): Column | null {
     const profile = (json as { profiles?: { profile?: unknown }[] } | null)?.profiles?.[0]?.profile;
     if (!Array.isArray(profile)) return null;
     const rows = (profile as RaobRow[])
-        .filter((row) => isFiniteNumber(row.pres) && isFiniteNumber(row.hght) && isFiniteNumber(row.tmpc) && row.pres > 0)
+        .filter(
+            (row) =>
+                isFiniteNumber(row.pres) &&
+                isFiniteNumber(row.hght) &&
+                isFiniteNumber(row.tmpc) &&
+                row.pres > 0,
+        )
         .sort((a, b) => (b.pres as number) - (a.pres as number));
     const kept = rows.filter((row, k) => k === 0 || row.pres !== rows[k - 1].pres);
     if (kept.length < 2) return null;
@@ -123,18 +159,42 @@ export function parseRaobColumn(json: unknown, validMs: number): Column | null {
             v[k] = NaN;
         }
     });
-    return { validMs, p, z, t, td, u, v, surface: { p: p[0], z: z[0], t: t[0], td: td[0], u: u[0], v: v[0] } };
+    return {
+        validMs,
+        p,
+        z,
+        t,
+        td,
+        u,
+        v,
+        surface: { p: p[0], z: z[0], t: t[0], td: td[0], u: u[0], v: v[0] },
+    };
 }
 
 /** The levels of a column that carry a wind, as a column of its own, for the hodograph (which cannot draw a gap). Null with fewer than two. */
 export function windOnlyColumn(col: Column): Column | null {
-    const keep = Array.from(col.p, (_, k) => k).filter((k) => Number.isFinite(col.u[k]) && Number.isFinite(col.v[k]));
+    const keep = Array.from(col.p, (_, k) => k).filter(
+        (k) => Number.isFinite(col.u[k]) && Number.isFinite(col.v[k]),
+    );
     if (keep.length < 2) return null;
     const pick = (field: Float32Array) => Float32Array.from(keep, (k) => field[k]);
     const first = keep[0];
     return {
-        ...col, p: pick(col.p), z: pick(col.z), t: pick(col.t), td: pick(col.td), u: pick(col.u), v: pick(col.v),
-        surface: { p: col.p[first], z: col.z[first], t: col.t[first], td: col.td[first], u: col.u[first], v: col.v[first] },
+        ...col,
+        p: pick(col.p),
+        z: pick(col.z),
+        t: pick(col.t),
+        td: pick(col.td),
+        u: pick(col.u),
+        v: pick(col.v),
+        surface: {
+            p: col.p[first],
+            z: col.z[first],
+            t: col.t[first],
+            td: col.td[first],
+            u: col.u[first],
+            v: col.v[first],
+        },
     };
 }
 
@@ -147,9 +207,13 @@ export class RaobError extends Error {
     }
 }
 
-export async function fetchRaobStations(signal?: AbortSignal, url: string = RAOB_STATIONS_URL): Promise<RaobStation[]> {
+export async function fetchRaobStations(
+    signal?: AbortSignal,
+    url: string = RAOB_STATIONS_URL,
+): Promise<RaobStation[]> {
     const response = await fetchWithTimeout(url, { signal });
-    if (!response.ok) throw new RaobError('network', `The station list could not be read (${response.status}).`);
+    if (!response.ok)
+        throw new RaobError('network', `The station list could not be read (${response.status}).`);
     const stations = parseRaobStations(await response.json());
     if (stations.length === 0) throw new RaobError('network', 'The station list came back empty.');
     return stations;
@@ -157,12 +221,20 @@ export async function fetchRaobStations(signal?: AbortSignal, url: string = RAOB
 
 /** One station's launch at `ms`. Throws a `RaobError`: `empty` when the station has no sounding then, `network` otherwise. */
 export async function fetchRaobColumn(
-    stationId: string, ms: number, signal?: AbortSignal, baseUrl: string = RAOB_PROFILE_URL,
+    stationId: string,
+    ms: number,
+    signal?: AbortSignal,
+    baseUrl: string = RAOB_PROFILE_URL,
 ): Promise<Column> {
     const response = await fetchWithTimeout(raobProfileUrl(stationId, ms, baseUrl), { signal });
-    if (!response.ok) throw new RaobError('network', `The observed sounding could not be read (${response.status}).`);
+    if (!response.ok)
+        throw new RaobError('network', `The observed sounding could not be read (${response.status}).`);
     const column = parseRaobColumn(await response.json(), ms);
-    if (!column) throw new RaobError('empty', 'No sounding was launched there at that time, or it has not been posted yet.');
+    if (!column)
+        throw new RaobError(
+            'empty',
+            'No sounding was launched there at that time, or it has not been posted yet.',
+        );
     return column;
 }
 
@@ -174,7 +246,9 @@ export const isUsRaobStation = (station: Pick<RaobStation, 'id'>): boolean => US
 /** A station's name split into the place and, when the IEM gives one, the state (`Norman OK/US` is `Norman` in `OK`). */
 export function raobPlace(station: Pick<RaobStation, 'name'>): { place: string; region: string | null } {
     const match = /^(.*?)\s+([A-Z]{2})\/US$/.exec(station.name);
-    const place = (match ? match[1] : station.name).toLowerCase().replace(/(^|[\s/(-])([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase());
+    const place = (match ? match[1] : station.name)
+        .toLowerCase()
+        .replace(/(^|[\s/(-])([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase());
     return { place, region: match ? match[2] : null };
 }
 

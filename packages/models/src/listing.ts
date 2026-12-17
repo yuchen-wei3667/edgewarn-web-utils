@@ -232,7 +232,8 @@ export async function countPublishedSteps(
                 const object = modelFileUrl(dataset, initMs, file, indices[0]);
                 const url = new URL(manifest, object).href;
                 // Only while looking for the newest run is the manifest likely absent; a known run reads it directly.
-                if (options.newest && (await keyListed(probe, url, signal)) === false) return new Set<number>();
+                if (options.newest && (await keyListed(probe, url, signal)) === false)
+                    return new Set<number>();
                 const body = await probe.text!(url, signal);
                 if (body === null) return new Set<number>();
                 const meta = JSON.parse(body) as { reference_time?: string; valid_times?: unknown };
@@ -367,7 +368,11 @@ export async function findNewestRun(
     dataset: ModelDataset,
     options: number | FindNewestRunOptions = {},
 ): Promise<ModelRunInfo | null> {
-    const { lookback = MODEL_RUN_LOOKBACK, seed, runs } = typeof options === 'number' ? { lookback: options } : options;
+    const {
+        lookback = MODEL_RUN_LOOKBACK,
+        seed,
+        runs,
+    } = typeof options === 'number' ? { lookback: options } : options;
     const candidates: number[] = [];
     for (let k = 0; k <= lookback; k++) {
         const initMs = floorHour(nowMs) - k * HOUR_MS;
@@ -377,7 +382,9 @@ export async function findNewestRun(
     // run is searched by probing, where a rejected cycle already costs only one round, so those are asked one at a time.
     // So is a model whose run listing spans several pages (NBM): the older cycles' listings would cost more bytes than they save.
     const batch =
-        dataset.source.kind === 'netcdf' || runs?.isMultiPageDataset?.(dataset.id) ? 1 : MODEL_RUN_DISCOVERY_WINDOW;
+        dataset.source.kind === 'netcdf' || runs?.isMultiPageDataset?.(dataset.id)
+            ? 1
+            : MODEL_RUN_DISCOVERY_WINDOW;
     for (let i = 0; i < candidates.length; i += batch) {
         const stop = new AbortController();
         const asks = candidates.slice(i, i + batch).map((initMs) => {
@@ -439,7 +446,9 @@ export async function listRecentRuns(
             const info = {
                 initMs,
                 maxSteps: dataset.runSteps(runCycle(initMs)),
-                published: await countPublishedSteps(dataset, initMs, probe, signal, held?.published ?? 0, { runs }),
+                published: await countPublishedSteps(dataset, initMs, probe, signal, held?.published ?? 0, {
+                    runs,
+                }),
             };
             runs?.setRun(key, info);
             return info;

@@ -40,4 +40,6 @@ export const NEXRAD_LIMITS = {
     overdueFactor: 1.5,
 } as const;
 
-export type NexradLimits = { -readonly [K in keyof typeof NEXRAD_LIMITS]: (typeof NEXRAD_LIMITS)[K] extends string ? string : number };
+export type NexradLimits = {
+    -readonly [K in keyof typeof NEXRAD_LIMITS]: (typeof NEXRAD_LIMITS)[K] extends string ? string : number;
+};

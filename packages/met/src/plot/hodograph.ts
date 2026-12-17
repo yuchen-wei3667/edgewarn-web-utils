@@ -33,7 +33,10 @@ export function createHodograph(options: HodographOptions = {}): Hodograph {
     const scale = size / 2 / maxSpeedMs;
     const centre = size / 2;
     return {
-        size, maxSpeedMs, ringStepMs, scale,
+        size,
+        maxSpeedMs,
+        ringStepMs,
+        scale,
         point: (u, v) => ({ x: centre + u * scale, y: centre - v * scale }),
         invert: (x, y) => ({ u: (x - centre) / scale, v: (centre - y) / scale }),
     };
@@ -42,12 +45,16 @@ export function createHodograph(options: HodographOptions = {}): Hodograph {
 /** Speed rings: radius in viewBox units for every `ringStepMs` out to the largest that fits. */
 export function hodographRings(hodograph: Hodograph): { speedMs: number; r: number }[] {
     const rings: { speedMs: number; r: number }[] = [];
-    for (let speedMs = hodograph.ringStepMs; speedMs <= hodograph.maxSpeedMs; speedMs += hodograph.ringStepMs) rings.push({ speedMs, r: speedMs * hodograph.scale });
+    for (let speedMs = hodograph.ringStepMs; speedMs <= hodograph.maxSpeedMs; speedMs += hodograph.ringStepMs)
+        rings.push({ speedMs, r: speedMs * hodograph.scale });
     return rings;
 }
 
 /** Which colour layer a height AGL falls in (a layer includes its lower bound), or null at or above the top bound or below ground. */
-export function hodographLayerIndex(zAglM: number, bounds: readonly number[] = SOUNDING_HODOGRAPH_LAYER_BOUNDS_M): number | null {
+export function hodographLayerIndex(
+    zAglM: number,
+    bounds: readonly number[] = SOUNDING_HODOGRAPH_LAYER_BOUNDS_M,
+): number | null {
     if (!(zAglM >= bounds[0]) || zAglM >= bounds[bounds.length - 1]) return null;
     let layer = 0;
     while (zAglM >= bounds[layer + 1]) layer++;
@@ -64,14 +71,23 @@ export interface HodographSegment {
     points: (Pt & { zAglM: number })[];
 }
 
-interface WindSample { zAglM: number; u: number; v: number }
+interface WindSample {
+    zAglM: number;
+    u: number;
+    v: number;
+}
 
 /** The column's winds as samples in height order: every level, plus a point on each layer boundary the profile crosses. */
-function windSamples(col: Column, topM: number, bounds: readonly number[] = SOUNDING_HODOGRAPH_LAYER_BOUNDS_M): WindSample[] {
+function windSamples(
+    col: Column,
+    topM: number,
+    bounds: readonly number[] = SOUNDING_HODOGRAPH_LAYER_BOUNDS_M,
+): WindSample[] {
     const samples: WindSample[] = [];
     for (let k = 0; k < col.p.length; k++) {
         const zAglM = col.z[k] - col.z[0];
-        if (Number.isFinite(zAglM) && zAglM <= topM && Number.isFinite(col.u[k]) && Number.isFinite(col.v[k])) samples.push({ zAglM, u: col.u[k], v: col.v[k] });
+        if (Number.isFinite(zAglM) && zAglM <= topM && Number.isFinite(col.u[k]) && Number.isFinite(col.v[k]))
+            samples.push({ zAglM, u: col.u[k], v: col.v[k] });
     }
     const top = samples.length ? samples[samples.length - 1].zAglM : -1;
     for (const bound of bounds) {
@@ -89,7 +105,9 @@ function windSamples(col: Column, topM: number, bounds: readonly number[] = SOUN
  * ends, so the coloured pieces join. Winds are the column's own levels, not resampled.
  */
 export function hodographSegments(
-    hodograph: Hodograph, col: Column, bounds: readonly number[] = SOUNDING_HODOGRAPH_LAYER_BOUNDS_M,
+    hodograph: Hodograph,
+    col: Column,
+    bounds: readonly number[] = SOUNDING_HODOGRAPH_LAYER_BOUNDS_M,
 ): HodographSegment[] {
     const samples = windSamples(col, bounds[bounds.length - 1], bounds);
     const segments: HodographSegment[] = [];
@@ -104,8 +122,13 @@ export function hodographSegments(
             last.toM = b.zAglM;
         } else {
             segments.push({
-                layer, fromM: a.zAglM, toM: b.zAglM,
-                points: [{ ...hodograph.point(a.u, a.v), zAglM: a.zAglM }, { ...hodograph.point(b.u, b.v), zAglM: b.zAglM }],
+                layer,
+                fromM: a.zAglM,
+                toM: b.zAglM,
+                points: [
+                    { ...hodograph.point(a.u, a.v), zAglM: a.zAglM },
+                    { ...hodograph.point(b.u, b.v), zAglM: b.zAglM },
+                ],
             });
         }
     }
@@ -123,7 +146,13 @@ export function hodographPointAtPressure(hodograph: Hodograph, col: Column, pHpa
  * The area the helicity of a layer is the (doubled) signed area of: from the storm motion out along the trace between two
  * heights AGL and back. Closed implicitly; empty when the layer leaves the profile.
  */
-export function helicityArea(hodograph: Hodograph, col: Column, storm: Vec2, lowerM: number, upperM: number): Pt[] {
+export function helicityArea(
+    hodograph: Hodograph,
+    col: Column,
+    storm: Vec2,
+    lowerM: number,
+    upperM: number,
+): Pt[] {
     const inside = windSamples(col, upperM).filter((s) => s.zAglM >= lowerM);
     const edge = (zAglM: number): WindSample | null => {
         const p = pressureAtAgl(col, zAglM);
@@ -153,12 +182,23 @@ export interface HodographMarker extends Pt {
 /** Bunkers right and left movers, the 0-6 km mean wind and the storm motion the page is using; a motion the sounding cannot give is left out. */
 export function hodographMarkers(hodograph: Hodograph, analysis: SoundingAnalysis): HodographMarker[] {
     const { bunkersRight, bunkersLeft, meanWind06, stormMotion } = analysis.kinematics;
-    const wanted: [HodographMarkerKind, Vec2 | null][] = [['right-mover', bunkersRight], ['left-mover', bunkersLeft], ['mean-wind', meanWind06], ['storm', stormMotion]];
-    return wanted.flatMap(([kind, vec]) => (vec ? [{ kind, ...vec, ...hodograph.point(vec.u, vec.v), ...windFromComponents(vec.u, vec.v) }] : []));
+    const wanted: [HodographMarkerKind, Vec2 | null][] = [
+        ['right-mover', bunkersRight],
+        ['left-mover', bunkersLeft],
+        ['mean-wind', meanWind06],
+        ['storm', stormMotion],
+    ];
+    return wanted.flatMap(([kind, vec]) =>
+        vec ? [{ kind, ...vec, ...hodograph.point(vec.u, vec.v), ...windFromComponents(vec.u, vec.v) }] : [],
+    );
 }
 
 /** A storm motion dragged to a point of the hodograph, as the `user` motion the URL and the analysis carry. */
-export function stormMotionAtPoint(hodograph: Hodograph, x: number, y: number): Extract<StormMotion, { kind: 'user' }> {
+export function stormMotionAtPoint(
+    hodograph: Hodograph,
+    x: number,
+    y: number,
+): Extract<StormMotion, { kind: 'user' }> {
     const { u, v } = hodograph.invert(x, y);
     const { speedMs, dirDeg } = windFromComponents(u, v);
     return { kind: 'user', dirDeg, speedMs };

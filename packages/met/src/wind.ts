@@ -9,7 +9,10 @@ const FULL_CIRCLE_DEG = 360;
 export function windFromComponents(u: number, v: number): { speedMs: number; dirDeg: number } {
     const speedMs = Math.hypot(u, v);
     if (speedMs === 0) return { speedMs, dirDeg: 0 };
-    return { speedMs, dirDeg: ((Math.atan2(-u, -v) / D2R) % FULL_CIRCLE_DEG + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG };
+    return {
+        speedMs,
+        dirDeg: (((Math.atan2(-u, -v) / D2R) % FULL_CIRCLE_DEG) + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG,
+    };
 }
 
 /** The components (m/s) of a wind blowing FROM `dirDeg`. */

@@ -19,55 +19,55 @@ export const GOES_PRODUCTS = [
     'GOES_ABI_C16_BrightnessTemp',
 ] as const;
 
-export type GoesProductId = typeof GOES_PRODUCTS[number];
+export type GoesProductId = (typeof GOES_PRODUCTS)[number];
 
 export const GOES_PRODUCT_LABELS: Record<GoesProductId, string> = {
-    'GOES_ABI_C01_Reflectance': 'Visible Blue',
-    'GOES_ABI_C02_Reflectance': 'Visible Red',
-    'GOES_ABI_C03_Reflectance': 'Near-Infrared Vegetation',
-    'GOES_ABI_C04_Reflectance': 'Cirrus',
-    'GOES_ABI_C05_Reflectance': 'Snow / Ice',
-    'GOES_ABI_C06_Reflectance': 'Cloud Particle Size',
-    'GOES_ABI_C07_BrightnessTemp': 'Shortwave Infrared',
-    'GOES_ABI_C08_BrightnessTemp': 'Upper-Level Water Vapor',
-    'GOES_ABI_C09_BrightnessTemp': 'Mid-Level Water Vapor',
-    'GOES_ABI_C10_BrightnessTemp': 'Lower-Level Water Vapor',
-    'GOES_ABI_C11_BrightnessTemp': 'Cloud Top Phase',
-    'GOES_ABI_C12_BrightnessTemp': 'Ozone',
-    'GOES_ABI_C13_BrightnessTemp': 'Clean Longwave Infrared',
-    'GOES_ABI_C14_BrightnessTemp': 'Longwave Infrared',
-    'GOES_ABI_C15_BrightnessTemp': 'Dirty Longwave Infrared',
-    'GOES_ABI_C16_BrightnessTemp': 'Carbon Dioxide',
+    GOES_ABI_C01_Reflectance: 'Visible Blue',
+    GOES_ABI_C02_Reflectance: 'Visible Red',
+    GOES_ABI_C03_Reflectance: 'Near-Infrared Vegetation',
+    GOES_ABI_C04_Reflectance: 'Cirrus',
+    GOES_ABI_C05_Reflectance: 'Snow / Ice',
+    GOES_ABI_C06_Reflectance: 'Cloud Particle Size',
+    GOES_ABI_C07_BrightnessTemp: 'Shortwave Infrared',
+    GOES_ABI_C08_BrightnessTemp: 'Upper-Level Water Vapor',
+    GOES_ABI_C09_BrightnessTemp: 'Mid-Level Water Vapor',
+    GOES_ABI_C10_BrightnessTemp: 'Lower-Level Water Vapor',
+    GOES_ABI_C11_BrightnessTemp: 'Cloud Top Phase',
+    GOES_ABI_C12_BrightnessTemp: 'Ozone',
+    GOES_ABI_C13_BrightnessTemp: 'Clean Longwave Infrared',
+    GOES_ABI_C14_BrightnessTemp: 'Longwave Infrared',
+    GOES_ABI_C15_BrightnessTemp: 'Dirty Longwave Infrared',
+    GOES_ABI_C16_BrightnessTemp: 'Carbon Dioxide',
 };
 
 /** Readable chip names; the ABI band code remains searchable through the product ID. */
 export const GOES_PRODUCT_SHORT_LABELS = GOES_PRODUCT_LABELS;
 
 export const GOES_PRODUCT_DESCRIPTIONS: Partial<Record<GoesProductId, string>> = {
-    'GOES_ABI_C01_Reflectance': 'GOES-East Band 1 visible blue imagery',
-    'GOES_ABI_C02_Reflectance': 'GOES-East Band 2 visible red imagery at 0.5 km resolution',
-    'GOES_ABI_C03_Reflectance': 'GOES-East Band 3 veggie / near-infrared imagery',
-    'GOES_ABI_C04_Reflectance': 'GOES-East Band 4 cirrus near-infrared imagery',
-    'GOES_ABI_C05_Reflectance': 'GOES-East Band 5 snow/ice near-infrared imagery',
-    'GOES_ABI_C06_Reflectance': 'GOES-East Band 6 particle size near-infrared imagery',
-    'GOES_ABI_C07_BrightnessTemp': 'GOES-East Band 7 shortwave infrared imagery',
-    'GOES_ABI_C08_BrightnessTemp': 'GOES-East Band 8 upper-level water vapor imagery',
-    'GOES_ABI_C09_BrightnessTemp': 'GOES-East Band 9 mid-level water vapor imagery',
-    'GOES_ABI_C10_BrightnessTemp': 'GOES-East Band 10 lower-level water vapor imagery',
-    'GOES_ABI_C11_BrightnessTemp': 'GOES-East Band 11 cloud top phase imagery',
-    'GOES_ABI_C12_BrightnessTemp': 'GOES-East Band 12 ozone imagery',
-    'GOES_ABI_C13_BrightnessTemp': 'GOES-East Band 13 clean longwave infrared imagery',
-    'GOES_ABI_C14_BrightnessTemp': 'GOES-East Band 14 longwave infrared imagery',
-    'GOES_ABI_C15_BrightnessTemp': 'GOES-East Band 15 dirty longwave infrared imagery',
-    'GOES_ABI_C16_BrightnessTemp': 'GOES-East Band 16 CO₂ longwave infrared imagery',
+    GOES_ABI_C01_Reflectance: 'GOES-East Band 1 visible blue imagery',
+    GOES_ABI_C02_Reflectance: 'GOES-East Band 2 visible red imagery at 0.5 km resolution',
+    GOES_ABI_C03_Reflectance: 'GOES-East Band 3 veggie / near-infrared imagery',
+    GOES_ABI_C04_Reflectance: 'GOES-East Band 4 cirrus near-infrared imagery',
+    GOES_ABI_C05_Reflectance: 'GOES-East Band 5 snow/ice near-infrared imagery',
+    GOES_ABI_C06_Reflectance: 'GOES-East Band 6 particle size near-infrared imagery',
+    GOES_ABI_C07_BrightnessTemp: 'GOES-East Band 7 shortwave infrared imagery',
+    GOES_ABI_C08_BrightnessTemp: 'GOES-East Band 8 upper-level water vapor imagery',
+    GOES_ABI_C09_BrightnessTemp: 'GOES-East Band 9 mid-level water vapor imagery',
+    GOES_ABI_C10_BrightnessTemp: 'GOES-East Band 10 lower-level water vapor imagery',
+    GOES_ABI_C11_BrightnessTemp: 'GOES-East Band 11 cloud top phase imagery',
+    GOES_ABI_C12_BrightnessTemp: 'GOES-East Band 12 ozone imagery',
+    GOES_ABI_C13_BrightnessTemp: 'GOES-East Band 13 clean longwave infrared imagery',
+    GOES_ABI_C14_BrightnessTemp: 'GOES-East Band 14 longwave infrared imagery',
+    GOES_ABI_C15_BrightnessTemp: 'GOES-East Band 15 dirty longwave infrared imagery',
+    GOES_ABI_C16_BrightnessTemp: 'GOES-East Band 16 CO₂ longwave infrared imagery',
 };
 
-export const GOES_REFLECTANCE_PRODUCTS: GoesProductId[] = GOES_PRODUCTS.filter(
-    (id): id is GoesProductId => id.endsWith('_Reflectance')
+export const GOES_REFLECTANCE_PRODUCTS: GoesProductId[] = GOES_PRODUCTS.filter((id): id is GoesProductId =>
+    id.endsWith('_Reflectance'),
 );
 
 export const GOES_BRIGHTNESS_TEMP_PRODUCTS: GoesProductId[] = GOES_PRODUCTS.filter(
-    (id): id is GoesProductId => id.endsWith('_BrightnessTemp')
+    (id): id is GoesProductId => id.endsWith('_BrightnessTemp'),
 );
 
 /** Where a band's pixels come from. Product IDs are unchanged from EWMRS, so saved state keeps working. */
@@ -105,17 +105,50 @@ export interface GoesSector {
 }
 
 export const GOES_SECTORS: readonly GoesSector[] = [
-    { id: 'C', label: 'CONUS', meso: false, product: 'ABI-L2-CMIPC', fileStem: 'CMIPC', mcmip: { product: 'ABI-L2-MCMIPC', fileStem: 'MCMIPC' }, cadenceMin: 5 },
+    {
+        id: 'C',
+        label: 'CONUS',
+        meso: false,
+        product: 'ABI-L2-CMIPC',
+        fileStem: 'CMIPC',
+        mcmip: { product: 'ABI-L2-MCMIPC', fileStem: 'MCMIPC' },
+        cadenceMin: 5,
+    },
     // Full Disk: 24 MB (2 km) to 347 MB (C02) per band, every 10 min. MCMIPF is 326 MB but is only ever range-read.
-    { id: 'F', label: 'Full Disk', meso: false, product: 'ABI-L2-CMIPF', fileStem: 'CMIPF', mcmip: { product: 'ABI-L2-MCMIPF', fileStem: 'MCMIPF' }, cadenceMin: 10 },
+    {
+        id: 'F',
+        label: 'Full Disk',
+        meso: false,
+        product: 'ABI-L2-CMIPF',
+        fileStem: 'CMIPF',
+        mcmip: { product: 'ABI-L2-MCMIPF', fileStem: 'MCMIPF' },
+        cadenceMin: 10,
+    },
     // Mesoscale files (<= 4.3 MB) are smaller than MCMIPM, so they never use it.
-    { id: 'M1', label: 'Mesoscale 1', meso: true, product: 'ABI-L2-CMIPM', fileStem: 'CMIPM1', mcmip: null, cadenceMin: 1 },
-    { id: 'M2', label: 'Mesoscale 2', meso: true, product: 'ABI-L2-CMIPM', fileStem: 'CMIPM2', mcmip: null, cadenceMin: 1 },
+    {
+        id: 'M1',
+        label: 'Mesoscale 1',
+        meso: true,
+        product: 'ABI-L2-CMIPM',
+        fileStem: 'CMIPM1',
+        mcmip: null,
+        cadenceMin: 1,
+    },
+    {
+        id: 'M2',
+        label: 'Mesoscale 2',
+        meso: true,
+        product: 'ABI-L2-CMIPM',
+        fileStem: 'CMIPM2',
+        mcmip: null,
+        cadenceMin: 1,
+    },
 ];
 
 export const DEFAULT_GOES_SECTOR: GoesSectorId = 'C';
 
-export const isGoesSectorId = (value: unknown): value is GoesSectorId => GOES_SECTORS.some((s) => s.id === value);
+export const isGoesSectorId = (value: unknown): value is GoesSectorId =>
+    GOES_SECTORS.some((s) => s.id === value);
 
 export function getGoesSector(id: GoesSectorId): GoesSector {
     return GOES_SECTORS.find((s) => s.id === id) ?? GOES_SECTORS[0];
@@ -132,7 +165,9 @@ function colormapFor(band: number): string {
 export const GOES_BANDS: readonly GoesBand[] = GOES_PRODUCTS.map((id) => {
     const band = Number(id.slice('GOES_ABI_C'.length, 'GOES_ABI_C'.length + 2));
     return {
-        id, band, nativeKm: NATIVE_KM[band] ?? 2,
+        id,
+        band,
+        nativeKm: NATIVE_KM[band] ?? 2,
         kind: id.endsWith('_Reflectance') ? 'reflectance' : 'brightnessTemp',
         colormap: colormapFor(band),
         transform: { mul: 1, add: 0 },

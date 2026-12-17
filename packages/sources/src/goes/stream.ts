@@ -5,7 +5,10 @@ import { unbound } from './http-source.ts';
 /** One chunk's reference, derived from the read plan. */
 type ChunkRef = ReadPlan['needed'][number];
 
-export interface StreamAbiOptions extends Pick<AbiReadOptions, 'variable' | 'rows' | 'cols' | 'stride' | 'output' | 'signal' | 'inflate'> {
+export interface StreamAbiOptions extends Pick<
+    AbiReadOptions,
+    'variable' | 'rows' | 'cols' | 'stride' | 'output' | 'signal' | 'inflate'
+> {
     /** Object size in bytes (e.g. from the bucket listing). Without it the file arrives as one stream. */
     size?: number;
     /** Target bytes per parallel stream. Default 4 MiB: one S3 connection tops out near 20 MB/s. */
@@ -41,7 +44,10 @@ export async function streamAbi(url: string, options: StreamAbiOptions = {}): Pr
 
     const open = async (start: number, end: number | null) => {
         net.requests++;
-        const res = await fetcher(url, { headers: { Range: `bytes=${start}-${end === null ? '' : end - 1}` }, signal });
+        const res = await fetcher(url, {
+            headers: { Range: `bytes=${start}-${end === null ? '' : end - 1}` },
+            signal,
+        });
         // 200 means the server ignored Range; that is only usable for a stream starting at 0.
         if (!res.body || !(res.status === 206 || (res.status === 200 && start === 0))) {
             throw new Error(`GOES stream request failed: HTTP ${res.status} for ${url}`);
@@ -50,14 +56,28 @@ export async function streamAbi(url: string, options: StreamAbiOptions = {}): Pr
     };
 
     // Contiguous ranges covering the file, all requested now.
-    const n = size ? Math.max(1, Math.min(options.maxStreams ?? DEFAULT_MAX_STREAMS, Math.ceil(size / (options.bytesPerStream ?? DEFAULT_BYTES_PER_STREAM)))) : 1;
+    const n = size
+        ? Math.max(
+              1,
+              Math.min(
+                  options.maxStreams ?? DEFAULT_MAX_STREAMS,
+                  Math.ceil(size / (options.bytesPerStream ?? DEFAULT_BYTES_PER_STREAM)),
+              ),
+          )
+        : 1;
     const ranges = Array.from({ length: n }, (_, i) => ({
         start: size ? Math.round((i * size) / n) : 0,
         end: size ? Math.round(((i + 1) * size) / n) : Infinity,
     }));
     const readers = ranges.map((r) => open(r.start, Number.isFinite(r.end) ? r.end : null));
     readers.forEach((p) => p.catch(() => {}));
-    const cancelAll = () => readers.forEach((p) => p.then((rd) => rd.cancel().catch(() => {}), () => {}));
+    const cancelAll = () =>
+        readers.forEach((p) =>
+            p.then(
+                (rd) => rd.cancel().catch(() => {}),
+                () => {},
+            ),
+        );
 
     try {
         // Head of stream 0: the metadata. Keep whatever spills past it for chunk routing.
@@ -80,23 +100,25 @@ export async function streamAbi(url: string, options: StreamAbiOptions = {}): Pr
         const plan = await file.prepare(options);
 
         const straddlers: Straddlers = new Map();
-        await Promise.all(ranges.map(async (range, i) => {
-            const feed = makeFeeder(plan, straddlers, range.start, range.end);
-            const rd = await readers[i];
-            if (i === 0) {
-                await feed(0, head.subarray(0, got));
-                if (spill) await feed(got, spill);
-            }
-            let pos = i === 0 ? got + (spill?.length ?? 0) : range.start;
-            for (;;) {
-                signal?.throwIfAborted();
-                const { value, done } = await rd.read();
-                if (done) break;
-                net.bytesFetched += value.length;
-                await feed(pos, value);
-                pos += value.length;
-            }
-        }));
+        await Promise.all(
+            ranges.map(async (range, i) => {
+                const feed = makeFeeder(plan, straddlers, range.start, range.end);
+                const rd = await readers[i];
+                if (i === 0) {
+                    await feed(0, head.subarray(0, got));
+                    if (spill) await feed(got, spill);
+                }
+                let pos = i === 0 ? got + (spill?.length ?? 0) : range.start;
+                for (;;) {
+                    signal?.throwIfAborted();
+                    const { value, done } = await rd.read();
+                    if (done) break;
+                    net.bytesFetched += value.length;
+                    await feed(pos, value);
+                    pos += value.length;
+                }
+            }),
+        );
         return plan.finish(net);
     } catch (err) {
         cancelAll();
@@ -126,8 +148,12 @@ function makeFeeder(plan: ReadPlan, shared: Straddlers, start: number, end: numb
         while (ci < chunks.length && chunks[ci].address < pieceEnd) {
             const c = chunks[ci];
             const cEnd = c.address + c.size;
-            if (c.address >= end) { ci = chunks.length; return; }
-            const a = Math.max(pos, c.address), b = Math.min(pieceEnd, cEnd);
+            if (c.address >= end) {
+                ci = chunks.length;
+                return;
+            }
+            const a = Math.max(pos, c.address),
+                b = Math.min(pieceEnd, cEnd);
             if (b > a) {
                 const part = piece.subarray(a - pos, b - pos);
                 if (c.address >= start && cEnd <= end) {
@@ -136,14 +162,23 @@ function makeFeeder(plan: ReadPlan, shared: Straddlers, start: number, end: numb
                     } else {
                         staging.set(part, a - c.address);
                         filled += part.length;
-                        if (filled === c.size) { await plan.decode(c, staging.subarray(0, c.size), scratch); filled = 0; }
+                        if (filled === c.size) {
+                            await plan.decode(c, staging.subarray(0, c.size), scratch);
+                            filled = 0;
+                        }
                     }
                 } else {
                     let s = shared.get(c);
-                    if (!s) { s = { buf: new Uint8Array(c.size), filled: 0 }; shared.set(c, s); }
+                    if (!s) {
+                        s = { buf: new Uint8Array(c.size), filled: 0 };
+                        shared.set(c, s);
+                    }
                     s.buf.set(part, a - c.address);
                     s.filled += part.length;
-                    if (s.filled === c.size) { shared.delete(c); await plan.decode(c, s.buf, scratch); }
+                    if (s.filled === c.size) {
+                        shared.delete(c);
+                        await plan.decode(c, s.buf, scratch);
+                    }
                 }
             }
             if (cEnd > pieceEnd) return; // rest of this chunk comes in a later piece (or stream)
@@ -160,7 +195,13 @@ class HeadSource implements ByteSource {
     private net: { requests: number; bytesFetched: number };
     private signal?: AbortSignal;
 
-    constructor(head: Uint8Array, url: string, fetcher: typeof fetch, net: { requests: number; bytesFetched: number }, signal?: AbortSignal) {
+    constructor(
+        head: Uint8Array,
+        url: string,
+        fetcher: typeof fetch,
+        net: { requests: number; bytesFetched: number },
+        signal?: AbortSignal,
+    ) {
         this.head = head;
         this.url = url;
         this.fetcher = unbound(fetcher);
@@ -168,14 +209,22 @@ class HeadSource implements ByteSource {
         this.signal = signal;
     }
 
-    get requests(): number { return this.net.requests; }
-    get bytesFetched(): number { return this.net.bytesFetched; }
+    get requests(): number {
+        return this.net.requests;
+    }
+    get bytesFetched(): number {
+        return this.net.bytesFetched;
+    }
 
     async read(offset: number, length: number): Promise<Uint8Array> {
         if (offset + length <= this.head.length) return this.head.subarray(offset, offset + length);
         this.net.requests++;
-        const res = await this.fetcher(this.url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` }, signal: this.signal });
-        if (res.status !== 206 && res.status !== 200) throw new Error(`GOES range request failed: HTTP ${res.status} for ${this.url}`);
+        const res = await this.fetcher(this.url, {
+            headers: { Range: `bytes=${offset}-${offset + length - 1}` },
+            signal: this.signal,
+        });
+        if (res.status !== 206 && res.status !== 200)
+            throw new Error(`GOES range request failed: HTTP ${res.status} for ${this.url}`);
         const buf = new Uint8Array(await res.arrayBuffer());
         this.net.bytesFetched += buf.length;
         return res.status === 200 ? buf.subarray(offset, offset + length) : buf;

@@ -2,7 +2,14 @@ import { normalizeNullableString, normalizeNumber, normalizeString } from '../no
 import { parseTimestampUTC } from '../../time/timestamp.ts';
 import { request } from './shared.ts';
 import type { ClientConfig } from './shared.ts';
-import type { CoCoRaHSFeature, CoCoRaHSFeatureProperties, CoCoRaHSGeoJSON, LSRFeature, LSRFeatureProperties, LSRGeoJSON } from './types.ts';
+import type {
+    CoCoRaHSFeature,
+    CoCoRaHSFeatureProperties,
+    CoCoRaHSGeoJSON,
+    LSRFeature,
+    LSRFeatureProperties,
+    LSRGeoJSON,
+} from './types.ts';
 
 export interface ReportsConfig extends ClientConfig {
     /** Iowa Environmental Mesonet local storm report endpoint; defaults to {@link IEM_LSR_ENDPOINT}. */
@@ -127,7 +134,7 @@ export async function fetchLocalStormReports(
         throw new Error(`LSR request failed: ${response.status} ${response.statusText}`);
     }
 
-    const payload = await response.json() as { type?: string; features?: unknown[] };
+    const payload = (await response.json()) as { type?: string; features?: unknown[] };
     const rawFeatures = Array.isArray(payload.features) ? payload.features : [];
 
     return {
@@ -216,17 +223,27 @@ function normalizeCoCoRaHSFeature(rawFeature: unknown, index: number): CoCoRaHSF
     };
 }
 
-export async function fetchCoCoRaHSReports(currentTimestamp?: string | null, config: ReportsConfig = {}): Promise<CoCoRaHSGeoJSON> {
+export async function fetchCoCoRaHSReports(
+    currentTimestamp?: string | null,
+    config: ReportsConfig = {},
+): Promise<CoCoRaHSGeoJSON> {
     const dateKey = getCoCoRaHSDateKey(currentTimestamp, config.now?.() ?? Date.now());
 
-    const fetchForDate = async (requestedDateKey: string): Promise<{ type?: string; features?: unknown[] } | null> => {
+    const fetchForDate = async (
+        requestedDateKey: string,
+    ): Promise<{ type?: string; features?: unknown[] } | null> => {
         const params = new URLSearchParams({
             dt: requestedDateKey,
             group: 'cocorahs',
         });
 
         let payload: { type?: string; features?: unknown[] } | null = null;
-        const candidateQueries = [params.toString(), new URLSearchParams({ date: requestedDateKey, group: 'cocorahs' }).toString(), new URLSearchParams({ dt: requestedDateKey }).toString(), ''].map(q => `${config.cocorahsUrl ?? COCORAHS_ENDPOINT}${q ? `?${q}` : ''}`);
+        const candidateQueries = [
+            params.toString(),
+            new URLSearchParams({ date: requestedDateKey, group: 'cocorahs' }).toString(),
+            new URLSearchParams({ dt: requestedDateKey }).toString(),
+            '',
+        ].map((q) => `${config.cocorahsUrl ?? COCORAHS_ENDPOINT}${q ? `?${q}` : ''}`);
 
         for (const url of candidateQueries) {
             try {
@@ -241,7 +258,11 @@ export async function fetchCoCoRaHSReports(currentTimestamp?: string | null, con
                 }
 
                 const json = await response.json();
-                if (json && typeof json === 'object' && Array.isArray((json as { features?: unknown[] }).features)) {
+                if (
+                    json &&
+                    typeof json === 'object' &&
+                    Array.isArray((json as { features?: unknown[] }).features)
+                ) {
                     payload = json as { type?: string; features?: unknown[] };
                     break;
                 }

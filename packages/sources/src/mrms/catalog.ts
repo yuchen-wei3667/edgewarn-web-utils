@@ -12,7 +12,9 @@ export { MRMS_GROUP_ORDER } from './catalog-overrides.ts';
 export const DEFAULT_MRMS_PRODUCT = 'MergedReflectivityQCComposite_00.50';
 const HEAVY_KB = 5 * 1024;
 
-function buildProduct(row: Pick<MrmsCatalogRow, 'id' | 'available' | 'sizeKB'> & Partial<MrmsCatalogRow>): MrmsProduct {
+function buildProduct(
+    row: Pick<MrmsCatalogRow, 'id' | 'available' | 'sizeKB'> & Partial<MrmsCatalogRow>,
+): MrmsProduct {
     const spec = describeProduct(row.id);
     const sizeKB = row.sizeKB ?? 0;
     const label = spec?.label ?? row.id;
@@ -56,11 +58,14 @@ function derivedRow(id: string): MrmsCatalogRow {
     };
 }
 
-export const MRMS_PRODUCTS: readonly MrmsProduct[] = [...MRMS_CATALOG_ROWS, derivedRow(PRECIP_TYPE_PRODUCT)].map(
-    buildProduct,
-);
+export const MRMS_PRODUCTS: readonly MrmsProduct[] = [
+    ...MRMS_CATALOG_ROWS,
+    derivedRow(PRECIP_TYPE_PRODUCT),
+].map(buildProduct);
 const BY_ID = new Map(MRMS_PRODUCTS.map((p) => [p.id, p]));
-const LEGACY_TO_ID = new Map(MRMS_PRODUCTS.flatMap((p) => (p.legacyIds ?? []).map((legacy) => [legacy, p.id] as const)));
+const LEGACY_TO_ID = new Map(
+    MRMS_PRODUCTS.flatMap((p) => (p.legacyIds ?? []).map((legacy) => [legacy, p.id] as const)),
+);
 
 /** Look up by S3 ID or by a legacy EWMRS `MRMS_*` ID. */
 export const getMrmsProduct = (id: string): MrmsProduct | undefined => BY_ID.get(LEGACY_TO_ID.get(id) ?? id);
@@ -89,7 +94,9 @@ export const isMrmsProductId = (id: string): boolean => resolveMrmsId(id) !== nu
 
 /** The other levels of a 3D family, lowest first. */
 export function familyProducts(familyId: string): MrmsProduct[] {
-    return MRMS_PRODUCTS.filter((p) => p.family?.id === familyId).sort((a, b) => a.family!.levelKm - b.family!.levelKm);
+    return MRMS_PRODUCTS.filter((p) => p.family?.id === familyId).sort(
+        (a, b) => a.family!.levelKm - b.family!.levelKm,
+    );
 }
 
 /**
@@ -101,7 +108,11 @@ export function familyProducts(familyId: string): MrmsProduct[] {
 export function reconcileCatalog(listed: readonly string[] | null): MrmsProduct[] {
     if (!listed) return MRMS_PRODUCTS.filter((p) => p.available);
     const live = new Set(listed);
-    const known = MRMS_PRODUCTS.filter((p) => p.available && mrmsInputDirs(p.id).every((dir) => live.has(dir)));
-    const unknown = listed.filter((id) => !BY_ID.has(id)).map((id) => buildProduct({ id, available: true, sizeKB: 0 }));
+    const known = MRMS_PRODUCTS.filter(
+        (p) => p.available && mrmsInputDirs(p.id).every((dir) => live.has(dir)),
+    );
+    const unknown = listed
+        .filter((id) => !BY_ID.has(id))
+        .map((id) => buildProduct({ id, available: true, sizeKB: 0 }));
     return [...known, ...unknown];
 }

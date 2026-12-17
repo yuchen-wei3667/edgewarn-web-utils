@@ -96,7 +96,8 @@ export class ElevationAssembler {
     accept(radial: Radial) {
         if (radial.elevationNumber !== this.lastCut) {
             // A new cut began: any open capture on an earlier cut ended without a flag.
-            for (const c of this.captures) if (!c.assembler.done && c.assembler.cut < radial.elevationNumber) this.complete(c, true);
+            for (const c of this.captures)
+                if (!c.assembler.done && c.assembler.cut < radial.elevationNumber) this.complete(c, true);
             this.lastCut = radial.elevationNumber;
             this.lastProgress = -1;
         }
@@ -109,8 +110,9 @@ export class ElevationAssembler {
 
     private reportProgress(radial: Radial) {
         if (!this.sink.onProgress) return;
-        const open = this.captures.find((c) => c.assembler.cut === radial.elevationNumber && !c.assembler.done)
-            ?? this.captures.find((c) => c.assembler.cut === radial.elevationNumber);
+        const open =
+            this.captures.find((c) => c.assembler.cut === radial.elevationNumber && !c.assembler.done) ??
+            this.captures.find((c) => c.assembler.cut === radial.elevationNumber);
         if (!open) return;
         const fraction = open.assembler.fraction;
         if (fraction === this.lastProgress) return;
@@ -150,8 +152,12 @@ export class ElevationAssembler {
             if (!rows || rows === c.partialRows) continue;
             c.partialRows = rows;
             out.push({
-                elevationId: c.plan.id, moment: c.moment, component: c.component, revision: c.revision,
-                provisional: c.provisional, field: c.assembler.snapshot(),
+                elevationId: c.plan.id,
+                moment: c.moment,
+                component: c.component,
+                revision: c.revision,
+                provisional: c.provisional,
+                field: c.assembler.snapshot(),
             });
         }
         return out;
@@ -162,8 +168,11 @@ export class ElevationAssembler {
         for (const c of this.captures) if (!c.assembler.done) this.complete(c, true);
         for (const c of this.captures) {
             if (!c.provisional) continue;
-            const next = this.captures.find((o) => o.plan === c.plan && o.moment === c.moment && o.revision === c.revision + 1);
-            if (next && !next.assembler.rowCount) this.sink.onIncomplete?.({ elevationId: c.plan.id, moment: c.moment });
+            const next = this.captures.find(
+                (o) => o.plan === c.plan && o.moment === c.moment && o.revision === c.revision + 1,
+            );
+            if (next && !next.assembler.rowCount)
+                this.sink.onIncomplete?.({ elevationId: c.plan.id, moment: c.moment });
         }
     }
 }
