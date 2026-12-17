@@ -31,7 +31,15 @@ import {
     HRRR_STORM_MOTION,
 } from '../fields/severe.ts';
 import { HRRR_ASNOW_TOTAL, HRRR_SNOD, HRRR_WEASD } from '../fields/winter.ts';
-import { APCP_6H, APCP_TOTAL, HRRR_APCP_1H, HRRR_PRATE, HRRR_PTYPE, HRRR_PWAT, PTYPE_PRATE } from '../fields/precip.ts';
+import {
+    APCP_6H,
+    APCP_TOTAL,
+    HRRR_APCP_1H,
+    HRRR_PRATE,
+    HRRR_PTYPE,
+    HRRR_PWAT,
+    PTYPE_PRATE,
+} from '../fields/precip.ts';
 import {
     HRRR_EHI_01KM,
     HRRR_EHI_03KM,

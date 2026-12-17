@@ -47,7 +47,10 @@ export function windTone(pHpa: number): WindTone {
  * Temperature advection inferred from the wind turning with height (the thermal-wind relation SHARPpy uses): warm where the wind
  * veers, cold where it backs, in K per hour, one value per layer between neighbouring levels. `latDeg` sets the Coriolis parameter.
  */
-export function inferredAdvection(levels: readonly { pHpa: number; u: number; v: number }[], latDeg: number): { pHpa: number; perHour: number }[] {
+export function inferredAdvection(
+    levels: readonly { pHpa: number; u: number; v: number }[],
+    latDeg: number,
+): { pHpa: number; perHour: number }[] {
     const f = 2 * EARTH_ROTATION * Math.sin((latDeg * Math.PI) / 180);
     const out: { pHpa: number; perHour: number }[] = [];
     for (let k = 1; k < levels.length; k++) {
@@ -71,7 +74,11 @@ export function stormRelativeProfile(col: Column, storm: Vec2): { zKm: number; s
     const out: { zKm: number; speedMs: number }[] = [];
     for (let k = 0; k < col.p.length; k++) {
         if (agl[k] > SR_TOP_M) break;
-        if (Number.isFinite(col.u[k]) && Number.isFinite(col.v[k])) out.push({ zKm: agl[k] / METRES_PER_KM, speedMs: Math.hypot(col.u[k] - storm.u, col.v[k] - storm.v) });
+        if (Number.isFinite(col.u[k]) && Number.isFinite(col.v[k]))
+            out.push({
+                zKm: agl[k] / METRES_PER_KM,
+                speedMs: Math.hypot(col.u[k] - storm.u, col.v[k] - storm.v),
+            });
     }
     return out;
 }
@@ -101,7 +108,8 @@ export interface Slinky {
 export function stormSlinky(col: Column, parcel: ParcelResult, storm: Vec2): Slinky | null {
     const base = parcel.lfcZagl ?? parcel.lclZagl;
     const top = parcel.elZagl;
-    if (parcel.cape === null || parcel.cape <= 0 || base === null || top === null || !(top > base)) return null;
+    if (parcel.cape === null || parcel.cape <= 0 || base === null || top === null || !(top > base))
+        return null;
     const rise = SLINKY_UPDRAFT_SHARE * Math.sqrt(2 * parcel.cape);
     const points: Slinky['points'] = [{ x: 0, y: 0, zM: base }];
     let [x, y] = [0, 0];
@@ -126,7 +134,8 @@ export function hazardType(analysis: SoundingAnalysis): string {
     if (stp >= 1) return 'TOR';
     if (stp >= 0.5 && (c.scp ?? 0) >= 1) return 'MRGL TOR';
     if ((c.ship ?? 0) >= 1 || (c.scp ?? 0) >= 4) return 'SVR';
-    if ((c.scp ?? 0) >= 1 || ((parcels.mu.cape ?? 0) >= 500 && (kinematics.shear06 ?? 0) >= 15)) return 'MRGL SVR';
+    if ((c.scp ?? 0) >= 1 || ((parcels.mu.cape ?? 0) >= 500 && (kinematics.shear06 ?? 0) >= 15))
+        return 'MRGL SVR';
     return 'NONE';
 }
 
@@ -188,13 +197,25 @@ export function dendriticGrowthZone(col: Column): GrowthZone | null {
     const pwIn = count ? pwKgM2 / MM_PER_INCH : null;
     const omegaUbs = omegaCount ? (omega / omegaCount) * MICROBAR_PER_PASCAL : null;
     return {
-        baseFtMsl: toFeet(zLow), topFtMsl: toFeet(zHigh), depthFt: toFeet(zHigh - zLow), meanRh,
-        meanMixingGkg: count ? mix / count : null, pwIn, omegaUbs,
-        oprh: omegaUbs !== null && pwIn !== null && meanRh !== null ? (omegaUbs / MICROBAR_PER_PASCAL) * pwIn * (meanRh / 100) : null,
+        baseFtMsl: toFeet(zLow),
+        topFtMsl: toFeet(zHigh),
+        depthFt: toFeet(zHigh - zLow),
+        meanRh,
+        meanMixingGkg: count ? mix / count : null,
+        pwIn,
+        omegaUbs,
+        oprh:
+            omegaUbs !== null && pwIn !== null && meanRh !== null
+                ? (omegaUbs / MICROBAR_PER_PASCAL) * pwIn * (meanRh / 100)
+                : null,
     };
 }
 
-export interface TemperatureLayer { kind: 'warm' | 'cold'; baseFtMsl: number; topFtMsl: number }
+export interface TemperatureLayer {
+    kind: 'warm' | 'cold';
+    baseFtMsl: number;
+    topFtMsl: number;
+}
 
 /** The warm layers aloft (above 0 °C) over a surface at or below 0 °C; a warm surface has none, since the air above it is always colder. */
 export function layersAloft(values: readonly number[], z: ArrayLike<number>): TemperatureLayer[] {
@@ -207,7 +228,11 @@ export function layersAloft(values: readonly number[], z: ArrayLike<number>): Te
     }
     const layers: TemperatureLayer[] = [];
     for (let k = 0; k < crossings.length; k += 2) {
-        layers.push({ kind: 'warm', baseFtMsl: toFeet(crossings[k]), topFtMsl: toFeet(crossings[k + 1] ?? z[z.length - 1]) });
+        layers.push({
+            kind: 'warm',
+            baseFtMsl: toFeet(crossings[k]),
+            topFtMsl: toFeet(crossings[k + 1] ?? z[z.length - 1]),
+        });
     }
     return layers;
 }
@@ -227,15 +252,24 @@ export interface PrecipitationPanel {
 export function precipitationPanel(col: Column): PrecipitationPanel {
     let topT: number | null = null;
     for (let k = col.p.length - 1; k >= 0; k--) {
-        if (Number.isFinite(col.td[k]) && relativeHumidity(col.t[k], col.td[k]) >= SATURATED_RH) { topT = col.t[k]; break; }
+        if (Number.isFinite(col.td[k]) && relativeHumidity(col.t[k], col.td[k]) >= SATURATED_RH) {
+            topT = col.t[k];
+            break;
+        }
     }
     const wet = Array.from(col.p, (p, k) => wetBulbC(p, col.t[k], col.td[k]));
     const temperatureLayers = layersAloft(Array.from(col.t), col.z);
     const wetBulbLayers = layersAloft(wet, col.z);
-    const warmAloft = temperatureLayers.some((l) => l.kind === 'warm') || wetBulbLayers.some((l) => l.kind === 'warm');
+    const warmAloft =
+        temperatureLayers.some((l) => l.kind === 'warm') || wetBulbLayers.some((l) => l.kind === 'warm');
     let bestGuess: PrecipitationPanel['bestGuess'] = 'Snow';
     if (topT === null) bestGuess = 'None';
     else if (wet[0] > 0 && col.t[0] > 0) bestGuess = 'Rain';
     else if (warmAloft) bestGuess = 'Freezing rain';
-    return { initialPhase: topT === null ? 'none' : topT <= SNOW_TOP_C ? 'snow' : 'rain', temperatureLayers, wetBulbLayers, bestGuess };
+    return {
+        initialPhase: topT === null ? 'none' : topT <= SNOW_TOP_C ? 'snow' : 'rain',
+        temperatureLayers,
+        wetBulbLayers,
+        bestGuess,
+    };
 }

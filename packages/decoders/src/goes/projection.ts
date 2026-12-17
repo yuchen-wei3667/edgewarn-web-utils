@@ -70,7 +70,19 @@ export function pyramidFromWire(g: GoesGridSpec, shift = 0): PyramidGrid {
         Math.round(dx * 1e10),
         g.lon0,
     ].join(':');
-    return { x0, y0, dx, dy, width, height, satDistance, req: g.semiMajorAxis, rpol: g.semiMinorAxis, lon0: g.lon0, id };
+    return {
+        x0,
+        y0,
+        dx,
+        dy,
+        width,
+        height,
+        satDistance,
+        req: g.semiMajorAxis,
+        rpol: g.semiMinorAxis,
+        lon0: g.lon0,
+        id,
+    };
 }
 
 /** GOES-R PUG 5.1.2.8.1: scan angles to geodetic lat/lon, or null when the line of sight misses the earth. */
@@ -134,7 +146,5 @@ export function zenithDeg(g: PyramidGrid, lon: number, lat: number): number {
     const n = [Math.cos(phi) * Math.cos(dl), Math.cos(phi) * Math.sin(dl), Math.sin(phi)];
     const v = [g.satDistance - p[0], -p[1], -p[2]];
     const len = Math.hypot(v[0], v[1], v[2]);
-    return (
-        Math.acos(Math.max(-1, Math.min(1, (n[0] * v[0] + n[1] * v[1] + n[2] * v[2]) / len))) / DEG
-    );
+    return Math.acos(Math.max(-1, Math.min(1, (n[0] * v[0] + n[1] * v[1] + n[2] * v[2]) / len))) / DEG;
 }

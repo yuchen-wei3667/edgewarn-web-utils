@@ -58,7 +58,11 @@ export function utcDay(date: Date): string {
 export function utcDaysBetween(from: Date, to: Date): string[] {
     const days: string[] = [];
     const end = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
-    for (let t = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate()); t <= end; t += 86_400_000) {
+    for (
+        let t = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
+        t <= end;
+        t += 86_400_000
+    ) {
         days.push(utcDay(new Date(t)));
     }
     return days;
@@ -80,7 +84,12 @@ async function listPages(
         opts.baseUrl ?? MRMS_BUCKET_URL,
         params,
         { fetcher: opts.fetcher, signal: opts.signal, label: 'MRMS' },
-        (page) => onPage({ keys: page.objects.map((o) => o.key), prefixes: page.prefixes, nextToken: page.nextToken }),
+        (page) =>
+            onPage({
+                keys: page.objects.map((o) => o.key),
+                prefixes: page.prefixes,
+                nextToken: page.nextToken,
+            }),
     );
 }
 
@@ -93,7 +102,8 @@ export async function listDay(
 ): Promise<string[]> {
     const out: string[] = [];
     const params: Record<string, string> = { prefix: `${MRMS_DOMAIN_PREFIX}/${product}/${day}/` };
-    if (afterTimestamp && afterTimestamp.slice(0, 8) === day) params['start-after'] = mrmsKey(product, afterTimestamp);
+    if (afterTimestamp && afterTimestamp.slice(0, 8) === day)
+        params['start-after'] = mrmsKey(product, afterTimestamp);
     await listPages(params, opts, (page) => {
         for (const key of page.keys) {
             const ts = timestampFromKey(key, product);
@@ -145,7 +155,10 @@ export async function listNew(
     const lists = await Promise.all(
         days.map((day) => listDay(product, day, opts, day === lastDay ? lastTimestamp : undefined)),
     );
-    return lists.flat().filter((ts) => ts > lastTimestamp).sort();
+    return lists
+        .flat()
+        .filter((ts) => ts > lastTimestamp)
+        .sort();
 }
 
 /** Product directory names under CONUS/. */

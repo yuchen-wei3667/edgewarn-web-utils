@@ -10,11 +10,12 @@ export interface BarbSymbol {
 }
 
 export function barbSymbol(
-    speedMs: number, barb: { readonly half: number; readonly full: number; readonly pennant: number } = SOUNDING_BARB_KT,
+    speedMs: number,
+    barb: { readonly half: number; readonly full: number; readonly pennant: number } = SOUNDING_BARB_KT,
     knotsPerMs: number = SOUNDING_KNOTS_PER_MS,
 ): BarbSymbol {
     const { half, full, pennant } = barb;
-    const knots = Math.round(speedMs * knotsPerMs / half) * half;
+    const knots = Math.round((speedMs * knotsPerMs) / half) * half;
     const afterPennants = knots % pennant;
     return {
         knots,

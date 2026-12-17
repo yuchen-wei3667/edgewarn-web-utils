@@ -46,7 +46,14 @@ export {
     subsolarPoint,
 } from './composites.ts';
 export type { GoesRgbProductId, GoesComposite } from './composites.ts';
-export { pyramidFromWire, scanToLonLat, lonLatToScan, pixelToLonLat, lonLatToPixel, zenithDeg } from './projection.ts';
+export {
+    pyramidFromWire,
+    scanToLonLat,
+    lonLatToScan,
+    pixelToLonLat,
+    lonLatToPixel,
+    zenithDeg,
+} from './projection.ts';
 export type { GoesGridSpec, PyramidGrid, LonLat } from './projection.ts';
 export {
     GMGSI_COLS,

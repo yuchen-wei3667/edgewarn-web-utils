@@ -27,7 +27,9 @@ const MOMENT_ORDER = Object.keys(LEVEL3_PRODUCT_LETTER);
  * The tilts as the card's elevations: the products of one cut (reflectivity, velocity, dual-pol) are one entry, keyed
  * by the header's elevation number, which counts a split cut's two sweeps as one, like the Level II elevation ids.
  */
-export function groupTilts(tilts: readonly Level3Tilt[]): Array<ElevationSummary & { members: readonly Level3Tilt[] }> {
+export function groupTilts(
+    tilts: readonly Level3Tilt[],
+): Array<ElevationSummary & { members: readonly Level3Tilt[] }> {
     const byNumber = new Map<number, Level3Tilt[]>();
     for (const tilt of tilts) {
         const n = tilt.header.elevationNumber;
@@ -36,7 +38,9 @@ export function groupTilts(tilts: readonly Level3Tilt[]): Array<ElevationSummary
     return [...byNumber.entries()]
         .sort(([a], [b]) => a - b)
         .map(([elevationNumber, group]) => {
-            const members = [...group].sort((a, b) => MOMENT_ORDER.indexOf(a.moment) - MOMENT_ORDER.indexOf(b.moment));
+            const members = [...group].sort(
+                (a, b) => MOMENT_ORDER.indexOf(a.moment) - MOMENT_ORDER.indexOf(b.moment),
+            );
             const starts = members.map((t) => t.startMs).filter((ms): ms is number => ms !== undefined);
             return {
                 id: elevationNumber - 1,

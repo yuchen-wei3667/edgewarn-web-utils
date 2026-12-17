@@ -20,7 +20,9 @@ export interface Sweep {
 /** Elevations in rising order, a repeated elevation (SAILS) replaced by its newest scan, empty cuts dropped. */
 export function buildSweeps(items: ReadonlyArray<Sweep>): Sweep[] {
     // An elevation cropped to nothing stays: its beam still brackets the heights around it.
-    const sorted = items.filter((s) => s.field.rows > 0).sort((a, b) => a.field.elevation - b.field.elevation);
+    const sorted = items
+        .filter((s) => s.field.rows > 0)
+        .sort((a, b) => a.field.elevation - b.field.elevation);
     const kept: Sweep[] = [];
     for (const sweep of sorted) {
         const last = kept[kept.length - 1];
@@ -47,9 +49,16 @@ export interface PolarColumn {
     halfBeamKm: Float64Array;
 }
 
-function polarColumnFrom(sweeps: ReadonlyArray<Sweep>, site: SiteLocation, groundMeters: number, bearing: number): PolarColumn {
+function polarColumnFrom(
+    sweeps: ReadonlyArray<Sweep>,
+    site: SiteLocation,
+    groundMeters: number,
+    bearing: number,
+): PolarColumn {
     const count = sweeps.length;
-    const heightsKm = new Float64Array(count), values = new Float32Array(count).fill(NaN), halfBeamKm = new Float64Array(count);
+    const heightsKm = new Float64Array(count),
+        values = new Float32Array(count).fill(NaN),
+        halfBeamKm = new Float64Array(count);
     const siteElevation = site.elevationMeters ?? 0;
     for (let i = 0; i < count; i++) {
         const field = sweeps[i].field;
@@ -66,7 +75,12 @@ function polarColumnFrom(sweeps: ReadonlyArray<Sweep>, site: SiteLocation, groun
 }
 
 /** The column above a point on the map. */
-export function polarColumn(sweeps: ReadonlyArray<Sweep>, site: SiteLocation, lat: number, lng: number): PolarColumn {
+export function polarColumn(
+    sweeps: ReadonlyArray<Sweep>,
+    site: SiteLocation,
+    lat: number,
+    lng: number,
+): PolarColumn {
     const { groundMeters, bearing } = groundRangeAndBearing(site, lat, lng);
     return polarColumnFrom(sweeps, site, groundMeters, bearing);
 }
@@ -84,15 +98,24 @@ export function polarValueAt(column: PolarColumn, zKm: number): number {
     if (lo === count - 1) return zKm <= h[lo] + half[lo] ? v[lo] : NaN;
     const hi = lo + 1;
     const t = (zKm - h[lo]) / (h[hi] - h[lo]);
-    const a = v[lo], b = v[hi];
+    const a = v[lo],
+        b = v[hi];
     if (!Number.isNaN(a) && !Number.isNaN(b)) return a + (b - a) * t;
     if (!Number.isNaN(a) && t < 0.5) return a;
     if (!Number.isNaN(b) && t >= 0.5) return b;
     return NaN;
 }
 
-interface PlainPoint { lat: number; lng: number }
-interface PlainBounds { west: number; south: number; east: number; north: number }
+interface PlainPoint {
+    lat: number;
+    lng: number;
+}
+interface PlainBounds {
+    west: number;
+    south: number;
+    east: number;
+    north: number;
+}
 
 export interface ShapeRange {
     nearM: number;
@@ -103,10 +126,15 @@ const LINE_SAMPLES = 64;
 
 /** Nearest and farthest ground distance from the station to a line (sampled along it). */
 export function lineRangeFrom(site: SiteLocation, a: PlainPoint, b: PlainPoint): ShapeRange {
-    let nearM = Infinity, farM = 0;
+    let nearM = Infinity,
+        farM = 0;
     for (let i = 0; i <= LINE_SAMPLES; i++) {
         const t = i / LINE_SAMPLES;
-        const { groundMeters } = groundRangeAndBearing(site, a.lat + (b.lat - a.lat) * t, a.lng + (b.lng - a.lng) * t);
+        const { groundMeters } = groundRangeAndBearing(
+            site,
+            a.lat + (b.lat - a.lat) * t,
+            a.lng + (b.lng - a.lng) * t,
+        );
         nearM = Math.min(nearM, groundMeters);
         farM = Math.max(farM, groundMeters);
     }
@@ -119,7 +147,12 @@ export function boxRangeFrom(site: SiteLocation, box: PlainBounds): ShapeRange {
     const lng = Math.min(Math.max(site.lon, box.west), box.east);
     const nearM = groundRangeAndBearing(site, lat, lng).groundMeters;
     let farM = 0;
-    for (const corner of [[box.south, box.west], [box.south, box.east], [box.north, box.west], [box.north, box.east]]) {
+    for (const corner of [
+        [box.south, box.west],
+        [box.south, box.east],
+        [box.north, box.west],
+        [box.north, box.east],
+    ]) {
         farM = Math.max(farM, groundRangeAndBearing(site, corner[0], corner[1]).groundMeters);
     }
     return { nearM, farM };
@@ -133,7 +166,13 @@ export function rangeVerdict(range: ShapeRange, limitM: number): RangeVerdict {
 }
 
 /** The columns above `n` evenly spaced points along a line, read straight from the sweeps. */
-export function polarProfile(sweeps: ReadonlyArray<Sweep>, site: SiteLocation, a: PlainPoint, b: PlainPoint, n: number): PolarColumn[] {
+export function polarProfile(
+    sweeps: ReadonlyArray<Sweep>,
+    site: SiteLocation,
+    a: PlainPoint,
+    b: PlainPoint,
+    n: number,
+): PolarColumn[] {
     const columns: PolarColumn[] = [];
     for (let i = 0; i < n; i++) {
         const t = (i + 0.5) / n;
@@ -150,24 +189,36 @@ export interface RangeBand {
 
 /** The union of shape ranges, grown so a slightly moved or redrawn shape still fits inside it. */
 export function padBand(spans: ReadonlyArray<ShapeRange>, limitM: number, pad: number): RangeBand {
-    const near = Math.min(...spans.map((s) => s.nearM)), far = Math.min(limitM, Math.max(...spans.map((s) => s.farM)));
+    const near = Math.min(...spans.map((s) => s.nearM)),
+        far = Math.min(limitM, Math.max(...spans.map((s) => s.farM)));
     const grow = Math.max(0, far - near) * pad;
     return { nearM: Math.max(0, near - grow), farM: Math.min(limitM, far + grow) };
 }
 
-export const bandCovers = (outer: RangeBand, inner: RangeBand): boolean => outer.nearM <= inner.nearM && outer.farM >= inner.farM;
+export const bandCovers = (outer: RangeBand, inner: RangeBand): boolean =>
+    outer.nearM <= inner.nearM && outer.farM >= inner.farM;
 
 /** Slant range at which a beam of this elevation reaches `heightAboveSiteM`. */
 function slantAtHeight(elevationDeg: number, heightAboveSiteM: number): number {
-    const sinE = Math.sin((elevationDeg * Math.PI) / 180), r = EFFECTIVE_RADIUS_M;
-    return -r * sinE + Math.sqrt(r * r * sinE * sinE + heightAboveSiteM * heightAboveSiteM + 2 * r * heightAboveSiteM);
+    const sinE = Math.sin((elevationDeg * Math.PI) / 180),
+        r = EFFECTIVE_RADIUS_M;
+    return (
+        -r * sinE +
+        Math.sqrt(r * r * sinE * sinE + heightAboveSiteM * heightAboveSiteM + 2 * r * heightAboveSiteM)
+    );
 }
 
 /**
  * Keeps only the gates a band can use: slant ranges between the band's edges, and below `topKm`. A copy of the
  * wanted columns; the original (a whole cut, 1.3 MB or more) can then be dropped. Values are untouched.
  */
-export function cropField(field: CutField, band: RangeBand, siteElevationMeters: number, topKm: number, marginM: number): CutField {
+export function cropField(
+    field: CutField,
+    band: RangeBand,
+    siteElevationMeters: number,
+    topKm: number,
+    marginM: number,
+): CutField {
     const elevation = field.elevation;
     const near = slantRangeOf(Math.max(0, band.nearM - marginM), elevation) - marginM;
     let far = slantRangeOf(band.farM + marginM, elevation) + marginM;
@@ -176,9 +227,14 @@ export function cropField(field: CutField, band: RangeBand, siteElevationMeters:
     const hi = Math.min(field.gates, Math.ceil((far - field.firstGateMeters) / field.gateSpacingMeters) + 1);
     const gates = Math.max(0, hi - lo);
     if (lo === 0 && gates === field.gates) return field;
-    const data = field.wordSize === 16 ? new Uint16Array(field.rows * gates) : new Uint8Array(field.rows * gates);
+    const data =
+        field.wordSize === 16 ? new Uint16Array(field.rows * gates) : new Uint8Array(field.rows * gates);
     if (gates > 0) {
-        for (let row = 0; row < field.rows; row++) data.set(field.data.subarray(row * field.gates + lo, row * field.gates + lo + gates), row * gates);
+        for (let row = 0; row < field.rows; row++)
+            data.set(
+                field.data.subarray(row * field.gates + lo, row * field.gates + lo + gates),
+                row * gates,
+            );
     }
     return { ...field, gates, data, firstGateMeters: field.firstGateMeters + lo * field.gateSpacingMeters };
 }

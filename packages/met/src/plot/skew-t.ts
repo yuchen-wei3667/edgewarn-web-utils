@@ -1,15 +1,29 @@
 import { equivalentPotentialTemperature } from '../bolton.ts';
 import { SOUNDING_CIN_LIMIT_HPA } from '../constants.ts';
 import { fieldAt, heightAglAt, interpolateLogP, pressureAtAgl } from '../interp.ts';
-import { tempAtMixratioC, temperatureFromThetaC, virtualTemperatureC, wetBulbC, wetLiftC } from '../thermo.ts';
+import {
+    tempAtMixratioC,
+    temperatureFromThetaC,
+    virtualTemperatureC,
+    wetBulbC,
+    wetLiftC,
+} from '../thermo.ts';
 import type { Column, ParcelResult } from '../types.ts';
 import { windFromComponents } from '../wind.ts';
 import { barbSymbol } from './barb.ts';
 import type { BarbSymbol } from './barb.ts';
 import {
-    SOUNDING_SKEWT, SOUNDING_SKEWT_BARB_MIN_GAP, SOUNDING_SKEWT_DRY_ADIABAT_RANGE_C, SOUNDING_SKEWT_DRY_ADIABAT_STEP_C,
-    SOUNDING_SKEWT_HEIGHT_TICKS_KM, SOUNDING_SKEWT_ISOBARS_HPA, SOUNDING_SKEWT_ISOTHERM_RANGE_C, SOUNDING_SKEWT_ISOTHERM_STEP_C,
-    SOUNDING_SKEWT_MIXING_RATIOS_GKG, SOUNDING_SKEWT_MIXING_RATIO_TOP_HPA, SOUNDING_SKEWT_MOIST_ADIABATS_C,
+    SOUNDING_SKEWT,
+    SOUNDING_SKEWT_BARB_MIN_GAP,
+    SOUNDING_SKEWT_DRY_ADIABAT_RANGE_C,
+    SOUNDING_SKEWT_DRY_ADIABAT_STEP_C,
+    SOUNDING_SKEWT_HEIGHT_TICKS_KM,
+    SOUNDING_SKEWT_ISOBARS_HPA,
+    SOUNDING_SKEWT_ISOTHERM_RANGE_C,
+    SOUNDING_SKEWT_ISOTHERM_STEP_C,
+    SOUNDING_SKEWT_MIXING_RATIOS_GKG,
+    SOUNDING_SKEWT_MIXING_RATIO_TOP_HPA,
+    SOUNDING_SKEWT_MOIST_ADIABATS_C,
 } from './constants.ts';
 
 /**
@@ -19,7 +33,10 @@ import {
  */
 
 /** @public */
-export interface Pt { x: number; y: number }
+export interface Pt {
+    x: number;
+    y: number;
+}
 
 export interface SkewTOptions {
     size?: number;
@@ -48,14 +65,19 @@ export function createSkewT(options: SkewTOptions = {}): SkewT {
     const { size, pBottomHpa, pTopHpa, tMinC, tMaxC, skew } = { ...SOUNDING_SKEWT, ...options };
     const logSpan = Math.log(pBottomHpa / pTopHpa);
     const tSpan = tMaxC - tMinC;
-    const y = (pHpa: number): number => size * Math.log(pHpa / pTopHpa) / logSpan;
-    const x = (tC: number, pHpa: number): number => (tC - tMinC) / tSpan * size + skew * (size - y(pHpa));
+    const y = (pHpa: number): number => (size * Math.log(pHpa / pTopHpa)) / logSpan;
+    const x = (tC: number, pHpa: number): number => ((tC - tMinC) / tSpan) * size + skew * (size - y(pHpa));
     return {
-        width: size, height: size, pBottomHpa, pTopHpa, y, x,
+        width: size,
+        height: size,
+        pBottomHpa,
+        pTopHpa,
+        y,
+        x,
         point: (tC, pHpa) => ({ x: x(tC, pHpa), y: y(pHpa) }),
         invert: (px, py) => ({
-            pHpa: pTopHpa * Math.exp(py / size * logSpan),
-            tC: tMinC + (px - skew * (size - py)) / size * tSpan,
+            pHpa: pTopHpa * Math.exp((py / size) * logSpan),
+            tC: tMinC + ((px - skew * (size - py)) / size) * tSpan,
         }),
     };
 }
@@ -64,13 +86,23 @@ export function createSkewT(options: SkewTOptions = {}): SkewT {
 /* Clipping                                                            */
 /* ------------------------------------------------------------------ */
 
-interface ClippedSegment { a: Pt; b: Pt; startClipped: boolean; endClipped: boolean }
+interface ClippedSegment {
+    a: Pt;
+    b: Pt;
+    startClipped: boolean;
+    endClipped: boolean;
+}
 
 /** Liang-Barsky: the part of the segment inside [0, w] x [0, h], or null. */
 function clipSegment(a: Pt, b: Pt, w: number, h: number): ClippedSegment | null {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
-    const edges: [number, number][] = [[-dx, a.x], [dx, w - a.x], [-dy, a.y], [dy, h - a.y]];
+    const edges: [number, number][] = [
+        [-dx, a.x],
+        [dx, w - a.x],
+        [-dy, a.y],
+        [dy, h - a.y],
+    ];
     let t0 = 0;
     let t1 = 1;
     for (const [p, q] of edges) {
@@ -79,11 +111,19 @@ function clipSegment(a: Pt, b: Pt, w: number, h: number): ClippedSegment | null 
             continue;
         }
         const r = q / p;
-        if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+        if (p < 0) {
+            if (r > t1) return null;
+            if (r > t0) t0 = r;
+        } else {
+            if (r < t0) return null;
+            if (r < t1) t1 = r;
+        }
     }
     return {
-        a: { x: a.x + t0 * dx, y: a.y + t0 * dy }, b: { x: a.x + t1 * dx, y: a.y + t1 * dy },
-        startClipped: t0 > 0, endClipped: t1 < 1,
+        a: { x: a.x + t0 * dx, y: a.y + t0 * dy },
+        b: { x: a.x + t1 * dx, y: a.y + t1 * dy },
+        startClipped: t0 > 0,
+        endClipped: t1 < 1,
     };
 }
 
@@ -95,9 +135,15 @@ export function clipPolyline(points: readonly Pt[], w: number, h: number): Pt[][
         const a = points[k - 1];
         const b = points[k];
         const seg = [a.x, a.y, b.x, b.y].every(Number.isFinite) ? clipSegment(a, b, w, h) : null;
-        if (!seg) { current = null; continue; }
+        if (!seg) {
+            current = null;
+            continue;
+        }
         if (current && !seg.startClipped) current.push(seg.b);
-        else { current = [seg.a, seg.b]; runs.push(current); }
+        else {
+            current = [seg.a, seg.b];
+            runs.push(current);
+        }
         if (seg.endClipped) current = null;
     }
     return runs;
@@ -108,7 +154,10 @@ export function clipPolyline(points: readonly Pt[], w: number, h: number): Pt[][
 /* ------------------------------------------------------------------ */
 
 /** One family member: its value (hPa, degC, K-step or g/kg by family) and the polyline runs inside the frame. */
-export interface BackgroundLine { value: number; lines: Pt[][] }
+export interface BackgroundLine {
+    value: number;
+    lines: Pt[][];
+}
 
 /** @public */
 export interface SkewTBackground {
@@ -143,8 +192,16 @@ const pressureGrid = (skewT: SkewT, topHpa: number, stepHpa: number): number[] =
     return grid;
 };
 
-const curve = (skewT: SkewT, grid: readonly number[], tAt: (pHpa: number) => number): BackgroundLine['lines'] =>
-    clipPolyline(grid.map((p) => skewT.point(tAt(p), p)), skewT.width, skewT.height);
+const curve = (
+    skewT: SkewT,
+    grid: readonly number[],
+    tAt: (pHpa: number) => number,
+): BackgroundLine['lines'] =>
+    clipPolyline(
+        grid.map((p) => skewT.point(tAt(p), p)),
+        skewT.width,
+        skewT.height,
+    );
 
 const steps = (min: number, max: number, step: number): number[] => {
     const out: number[] = [];
@@ -156,25 +213,51 @@ export function skewTBackground(skewT: SkewT, options: SkewTBackgroundOptions = 
     const { pBottomHpa, pTopHpa } = skewT;
     const step = options.lineStepHpa ?? SOUNDING_SKEWT.lineStepHpa;
     const full = pressureGrid(skewT, pTopHpa, step);
-    const mixing = pressureGrid(skewT, options.mixingRatioTopHpa ?? SOUNDING_SKEWT_MIXING_RATIO_TOP_HPA, step);
+    const mixing = pressureGrid(
+        skewT,
+        options.mixingRatioTopHpa ?? SOUNDING_SKEWT_MIXING_RATIO_TOP_HPA,
+        step,
+    );
     const iso = options.isothermRangeC ?? SOUNDING_SKEWT_ISOTHERM_RANGE_C;
     const dry = options.dryAdiabatRangeC ?? SOUNDING_SKEWT_DRY_ADIABAT_RANGE_C;
     return {
-        isobars: (options.isobarsHpa ?? SOUNDING_SKEWT_ISOBARS_HPA).filter((p) => p <= pBottomHpa && p >= pTopHpa).map((pHpa) => ({ pHpa, y: skewT.y(pHpa) })),
-        isotherms: steps(iso.min, iso.max, options.isothermStepC ?? SOUNDING_SKEWT_ISOTHERM_STEP_C).map((tC) => ({
-            value: tC, lines: clipPolyline([skewT.point(tC, pBottomHpa), skewT.point(tC, pTopHpa)], skewT.width, skewT.height),
+        isobars: (options.isobarsHpa ?? SOUNDING_SKEWT_ISOBARS_HPA)
+            .filter((p) => p <= pBottomHpa && p >= pTopHpa)
+            .map((pHpa) => ({ pHpa, y: skewT.y(pHpa) })),
+        isotherms: steps(iso.min, iso.max, options.isothermStepC ?? SOUNDING_SKEWT_ISOTHERM_STEP_C).map(
+            (tC) => ({
+                value: tC,
+                lines: clipPolyline(
+                    [skewT.point(tC, pBottomHpa), skewT.point(tC, pTopHpa)],
+                    skewT.width,
+                    skewT.height,
+                ),
+            }),
+        ),
+        dryAdiabats: steps(
+            dry.min,
+            dry.max,
+            options.dryAdiabatStepC ?? SOUNDING_SKEWT_DRY_ADIABAT_STEP_C,
+        ).map((theta) => ({
+            value: theta,
+            lines: curve(skewT, full, (p) => temperatureFromThetaC(theta, p)),
         })),
-        dryAdiabats: steps(dry.min, dry.max, options.dryAdiabatStepC ?? SOUNDING_SKEWT_DRY_ADIABAT_STEP_C).map((theta) => ({
-            value: theta, lines: curve(skewT, full, (p) => temperatureFromThetaC(theta, p)),
+        moistAdiabats: (options.moistAdiabatsC ?? SOUNDING_SKEWT_MOIST_ADIABATS_C).map((t0) => ({
+            value: t0,
+            lines: curve(skewT, full, (p) => wetLiftC(1000, t0, p)),
         })),
-        moistAdiabats: (options.moistAdiabatsC ?? SOUNDING_SKEWT_MOIST_ADIABATS_C).map((t0) => ({ value: t0, lines: curve(skewT, full, (p) => wetLiftC(1000, t0, p)) })),
-        mixingRatios: (options.mixingRatiosGkg ?? SOUNDING_SKEWT_MIXING_RATIOS_GKG).map((r) => ({ value: r, lines: curve(skewT, mixing, (p) => tempAtMixratioC(r, p)) })),
+        mixingRatios: (options.mixingRatiosGkg ?? SOUNDING_SKEWT_MIXING_RATIOS_GKG).map((r) => ({
+            value: r,
+            lines: curve(skewT, mixing, (p) => tempAtMixratioC(r, p)),
+        })),
     };
 }
 
 /** Where each height above ground (km) falls on the pressure axis for this column; heights above the profile are left out. */
 export function heightTicks(
-    skewT: SkewT, col: Column, ticksKm: readonly number[] = SOUNDING_SKEWT_HEIGHT_TICKS_KM,
+    skewT: SkewT,
+    col: Column,
+    ticksKm: readonly number[] = SOUNDING_SKEWT_HEIGHT_TICKS_KM,
 ): { km: number; pHpa: number; y: number }[] {
     const ticks: { km: number; pHpa: number; y: number }[] = [];
     for (const km of ticksKm) {
@@ -188,7 +271,7 @@ export function heightTicks(
 /* Traces                                                              */
 /* ------------------------------------------------------------------ */
 
-export type SkewTTrace ='t' | 'td' | 'tv' | 'tw';
+export type SkewTTrace = 't' | 'td' | 'tv' | 'tw';
 
 /**
  * A temperature curve of the column as runs of points (a run ends where the value is missing, as dewpoint is above the
@@ -200,25 +283,44 @@ export function columnTrace(skewT: SkewT, col: Column, kind: SkewTTrace): Pt[][]
     let current: Pt[] | null = null;
     for (let k = 0; k < col.p.length; k++) {
         const p = col.p[k];
-        const value = kind === 't' ? col.t[k] : kind === 'td' ? col.td[k]
-            : kind === 'tv' ? virtualTemperatureC(p, col.t[k], col.td[k]) : wetBulbC(p, col.t[k], col.td[k]);
-        if (!Number.isFinite(value)) { current = null; continue; }
-        if (!current) { current = []; runs.push(current); }
+        const value =
+            kind === 't'
+                ? col.t[k]
+                : kind === 'td'
+                  ? col.td[k]
+                  : kind === 'tv'
+                    ? virtualTemperatureC(p, col.t[k], col.td[k])
+                    : wetBulbC(p, col.t[k], col.td[k]);
+        if (!Number.isFinite(value)) {
+            current = null;
+            continue;
+        }
+        if (!current) {
+            current = [];
+            runs.push(current);
+        }
         current.push(skewT.point(value, p));
     }
     return runs;
 }
 
 /** A parcel's virtual-temperature trace in viewBox units. */
-export const parcelTrace = (skewT: SkewT, parcel: ParcelResult): Pt[] => parcel.trace.map((s) => skewT.point(s.tv, s.p));
+export const parcelTrace = (skewT: SkewT, parcel: ParcelResult): Pt[] =>
+    parcel.trace.map((s) => skewT.point(s.tv, s.p));
 
 /** LCL, LFC and EL of a parcel as ticks on the pressure axis, in that order, leaving out what the parcel does not have. */
-export function parcelMarkers(skewT: SkewT, parcel: ParcelResult): { kind: 'lcl' | 'lfc' | 'el'; pHpa: number; y: number; zAglM: number | null }[] {
+export function parcelMarkers(
+    skewT: SkewT,
+    parcel: ParcelResult,
+): { kind: 'lcl' | 'lfc' | 'el'; pHpa: number; y: number; zAglM: number | null }[] {
     const levels = [
-        { kind: 'lcl', pHpa: parcel.lclP, zAglM: parcel.lclZagl }, { kind: 'lfc', pHpa: parcel.lfcP, zAglM: parcel.lfcZagl },
+        { kind: 'lcl', pHpa: parcel.lclP, zAglM: parcel.lclZagl },
+        { kind: 'lfc', pHpa: parcel.lfcP, zAglM: parcel.lfcZagl },
         { kind: 'el', pHpa: parcel.elP, zAglM: parcel.elZagl },
     ] as const;
-    return levels.flatMap((l) => (l.pHpa === null ? [] : [{ kind: l.kind, pHpa: l.pHpa, y: skewT.y(l.pHpa), zAglM: l.zAglM }]));
+    return levels.flatMap((l) =>
+        l.pHpa === null ? [] : [{ kind: l.kind, pHpa: l.pHpa, y: skewT.y(l.pHpa), zAglM: l.zAglM }],
+    );
 }
 
 /**
@@ -227,9 +329,14 @@ export function parcelMarkers(skewT: SkewT, parcel: ParcelResult): { kind: 'lcl'
  * lowest one, so a cap above it still counts as CIN). Each polygon runs along the
  * parcel and back along the environment; crossings are placed linearly in ln p between the trace's samples.
  */
-export function buoyancyAreas(skewT: SkewT, col: Column, parcel: ParcelResult): { cape: Pt[][]; cin: Pt[][] } {
+export function buoyancyAreas(
+    skewT: SkewT,
+    col: Column,
+    parcel: ParcelResult,
+): { cape: Pt[][]; cin: Pt[][] } {
     const envTv = Float32Array.from(col.p, (p, k) => virtualTemperatureC(p, col.t[k], col.td[k]));
-    const samples = [...parcel.trace].sort((a, b) => b.p - a.p)
+    const samples = [...parcel.trace]
+        .sort((a, b) => b.p - a.p)
         .map((s) => ({ p: s.p, parcel: s.tv, env: interpolateLogP(col.p, envTv, s.p) }))
         .filter((s) => Number.isFinite(s.env) && Number.isFinite(s.parcel));
     const out: { cape: Pt[][]; cin: Pt[][] } = { cape: [], cin: [] };
@@ -240,8 +347,12 @@ export function buoyancyAreas(skewT: SkewT, col: Column, parcel: ParcelResult): 
         if (run.length >= 2) {
             const positive = run.some((s) => s.parcel > s.env);
             const mid = (run[0].p + run[run.length - 1].p) / 2;
-            const polygon = [...run.map((s) => skewT.point(s.parcel, s.p)), ...run.map((s) => skewT.point(s.env, s.p)).reverse()];
-            if (positive && parcel.lfcP !== null && mid <= parcel.lfcP && mid >= (parcel.elP ?? 0)) out.cape.push(polygon);
+            const polygon = [
+                ...run.map((s) => skewT.point(s.parcel, s.p)),
+                ...run.map((s) => skewT.point(s.env, s.p)).reverse(),
+            ];
+            if (positive && parcel.lfcP !== null && mid <= parcel.lfcP && mid >= (parcel.elP ?? 0))
+                out.cape.push(polygon);
             if (!positive && mid >= SOUNDING_CIN_LIMIT_HPA) out.cin.push(polygon);
         }
     };
@@ -319,8 +430,13 @@ export function levelReadout(col: Column, pHpa: number): LevelReadout | null {
     if (!Number.isFinite(tC)) return null;
     const tdC = fieldAt(col, 'td', pHpa);
     return {
-        pHpa, zAglM: heightAglAt(col, pHpa), tC, tdC,
+        pHpa,
+        zAglM: heightAglAt(col, pHpa),
+        tC,
+        tdC,
         thetaEK: Number.isFinite(tdC) ? equivalentPotentialTemperature(pHpa, tC, tdC) : Number.NaN,
-        u, v, ...windFromComponents(u, v),
+        u,
+        v,
+        ...windFromComponents(u, v),
     };
 }

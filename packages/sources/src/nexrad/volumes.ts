@@ -2,7 +2,16 @@ import { hasLevel3Moment } from '@edgewarn/web-utils/nexrad';
 import { NEXRAD_LIMITS } from './config.ts';
 import type { NexradLimits } from './config.ts';
 import {
-    findNewestRingId, listArchiveDay, listChunks, listLevel3Day, listRingIds, msToTimestamp, nextRingId, previousRingId, probeRingTimestamp, timestampToMs,
+    findNewestRingId,
+    listArchiveDay,
+    listChunks,
+    listLevel3Day,
+    listRingIds,
+    msToTimestamp,
+    nextRingId,
+    previousRingId,
+    probeRingTimestamp,
+    timestampToMs,
 } from './listing.ts';
 import type { ArchiveObject, ChunkObject, Level3Object, NexradListingOptions } from './listing.ts';
 
@@ -30,19 +39,31 @@ export interface NexradVolume {
 }
 
 export const volumeFromArchive = (o: ArchiveObject): NexradVolume => ({
-    id: o.timestamp, source: 'archive', archiveKey: o.key, size: o.size, complete: true,
+    id: o.timestamp,
+    source: 'archive',
+    archiveKey: o.key,
+    size: o.size,
+    complete: true,
 });
 
-export const volumeFromLevel3 = (o: Level3Object): NexradVolume => ({ id: o.timestamp, source: 'level3', complete: true });
+export const volumeFromLevel3 = (o: Level3Object): NexradVolume => ({
+    id: o.timestamp,
+    source: 'level3',
+    complete: true,
+});
 
 /** Whether the frame of `moment` for this volume is read from Level III (spectrum width and differential phase are not published there). */
-export const usesLevel3 = (volume: Pick<NexradVolume, 'source'>, moment: string): boolean => volume.source === 'level3' && hasLevel3Moment(moment);
+export const usesLevel3 = (volume: Pick<NexradVolume, 'source'>, moment: string): boolean =>
+    volume.source === 'level3' && hasLevel3Moment(moment);
 
 export function volumeFromChunks(chunks: readonly ChunkObject[]): NexradVolume | null {
     if (!chunks.length) return null;
     const sorted = [...chunks].sort((a, b) => a.sequence - b.sequence);
     return {
-        id: sorted[0].timestamp, source: 'chunks', chunkId: sorted[0].id, chunks: sorted,
+        id: sorted[0].timestamp,
+        source: 'chunks',
+        chunkId: sorted[0].id,
+        chunks: sorted,
         complete: sorted[sorted.length - 1].marker === 'E',
     };
 }
@@ -52,7 +73,11 @@ export function volumeFromChunks(chunks: readonly ChunkObject[]): NexradVolume |
  * from Level III when it is there (keeping the archive key and chunks that are known, which the 3D tools need), else
  * from the archive, else from its chunks.
  */
-export function mergeVolumes(archive: readonly NexradVolume[], live: readonly NexradVolume[], level3: readonly NexradVolume[] = []): NexradVolume[] {
+export function mergeVolumes(
+    archive: readonly NexradVolume[],
+    live: readonly NexradVolume[],
+    level3: readonly NexradVolume[] = [],
+): NexradVolume[] {
     const liveById = new Map(live.map((v) => [v.id, v]));
     const archiveById = new Map(archive.map((v) => [v.id, v]));
     const level3ById = new Map(level3.map((v) => [v.id, v]));
@@ -81,7 +106,10 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
  * min(1.75 x the median of the last six deltas, 12 min), so the rule follows the cadence of the mode
  * (about 4.5 min in storm VCPs, 10 min in clear air).
  */
-export function fillGaps(volumes: readonly NexradVolume[], limits: Partial<NexradLimits> = {}): NexradVolume[] {
+export function fillGaps(
+    volumes: readonly NexradVolume[],
+    limits: Partial<NexradLimits> = {},
+): NexradVolume[] {
     const { gapWindow, gapFactor, gapMaxMs, maxMissingPerGap } = { ...NEXRAD_LIMITS, ...limits };
     const out: NexradVolume[] = [];
     const deltas: number[] = [];
@@ -96,7 +124,11 @@ export function fillGaps(volumes: readonly NexradVolume[], limits: Partial<Nexra
             if (recent.length && delta > limit) {
                 const count = Math.min(maxMissingPerGap, Math.max(1, Math.round(delta / typical) - 1));
                 for (let k = 1; k <= count; k++) {
-                    out.push({ id: msToTimestamp(timestampToMs(prev.id) + (delta * k) / (count + 1)), source: 'missing', complete: false });
+                    out.push({
+                        id: msToTimestamp(timestampToMs(prev.id) + (delta * k) / (count + 1)),
+                        source: 'missing',
+                        complete: false,
+                    });
                 }
             } else deltas.push(delta);
         }
@@ -106,17 +138,30 @@ export function fillGaps(volumes: readonly NexradVolume[], limits: Partial<Nexra
 }
 
 /** Typical gap between real volumes, from the newest ones. Null with fewer than two. */
-export function cadenceMs(volumes: readonly NexradVolume[], windowSize: number = NEXRAD_LIMITS.gapWindow): number | null {
+export function cadenceMs(
+    volumes: readonly NexradVolume[],
+    windowSize: number = NEXRAD_LIMITS.gapWindow,
+): number | null {
     const real = volumes.filter((v) => v.source !== 'missing');
     const deltas: number[] = [];
-    for (let i = Math.max(1, real.length - windowSize); i < real.length; i++) deltas.push(timestampToMs(real[i].id) - timestampToMs(real[i - 1].id));
+    for (let i = Math.max(1, real.length - windowSize); i < real.length; i++)
+        deltas.push(timestampToMs(real[i].id) - timestampToMs(real[i - 1].id));
     return deltas.length ? median(deltas) : null;
 }
 
 /** Archive volumes covering the newest `count` volumes: whole UTC days, newest first, until enough are found. */
-async function listArchiveVolumes(site: string, now: Date, count: number, opts: NexradListingOptions = {}): Promise<NexradVolume[]> {
+async function listArchiveVolumes(
+    site: string,
+    now: Date,
+    count: number,
+    opts: NexradListingOptions = {},
+): Promise<NexradVolume[]> {
     let found: ArchiveObject[] = [];
-    for (let back = 0; back < (opts.limits?.maxArchiveDays ?? NEXRAD_LIMITS.maxArchiveDays) && found.length < count; back++) {
+    for (
+        let back = 0;
+        back < (opts.limits?.maxArchiveDays ?? NEXRAD_LIMITS.maxArchiveDays) && found.length < count;
+        back++
+    ) {
         const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - back));
         found = [...(await listArchiveDay(site, day, opts)), ...found];
     }
@@ -136,7 +181,11 @@ async function listLevel3Volumes(
     let found: Level3Object[] = [];
     let lowTilt: string[] = [];
     const lowTiltProduct = opts.limits?.level3LowTiltProduct ?? NEXRAD_LIMITS.level3LowTiltProduct;
-    for (let back = 0; back < (opts.limits?.maxArchiveDays ?? NEXRAD_LIMITS.maxArchiveDays) && found.length < count; back++) {
+    for (
+        let back = 0;
+        back < (opts.limits?.maxArchiveDays ?? NEXRAD_LIMITS.maxArchiveDays) && found.length < count;
+        back++
+    ) {
         const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - back));
         const [volumes, low] = await Promise.all([
             listLevel3Day(site, day, opts),
@@ -167,7 +216,11 @@ export function attachRepeats(
         if (v.source !== 'level3') return v;
         const next = real[real.indexOf(v) + 1];
         const start = timestampToMs(v.id);
-        const end = next ? timestampToMs(next.id) : cadence ? start + cadence * REPEAT_MAX_CADENCE_SHARE : start;
+        const end = next
+            ? timestampToMs(next.id)
+            : cadence
+              ? start + cadence * REPEAT_MAX_CADENCE_SHARE
+              : start;
         const repeats = times.filter((t) => t > v.id && timestampToMs(t) < end);
         return repeats.length ? { ...v, repeats } : v;
     });
@@ -184,10 +237,17 @@ interface LiveDiscovery {
  * archive may not have its file yet.
  */
 export async function discoverLiveVolumes(
-    site: string, finishedIds: ReadonlySet<string>, opts: NexradListingOptions = {}, ids?: number[],
+    site: string,
+    finishedIds: ReadonlySet<string>,
+    opts: NexradListingOptions = {},
+    ids?: number[],
 ): Promise<LiveDiscovery> {
-    const ring = ids ?? await listRingIds(site, opts);
-    const newestId = await findNewestRingId(ring, (id) => probeRingTimestamp(site, id, opts), opts.limits?.ringSize);
+    const ring = ids ?? (await listRingIds(site, opts));
+    const newestId = await findNewestRingId(
+        ring,
+        (id) => probeRingTimestamp(site, id, opts),
+        opts.limits?.ringSize,
+    );
     if (newestId == null) return { newestId: null, volumes: [] };
     const volumes: NexradVolume[] = [];
     let id = newestId;
@@ -206,13 +266,24 @@ export async function discoverLiveVolumes(
  * Full timeline, gap-filled, newest `count` entries: Level III for finished volumes, the chunks for the one being
  * received, the Level II archive for any volume Level III lacks. One of the two finished listings may fail.
  */
-export async function listNexradVolumes(site: string, now: Date, count: number, opts: NexradListingOptions = {}): Promise<{ volumes: NexradVolume[]; newestChunkId: number | null }> {
-    const [archiveResult, level3Result] = await Promise.allSettled([listArchiveVolumes(site, now, count, opts), listLevel3Volumes(site, now, count, opts)]);
+export async function listNexradVolumes(
+    site: string,
+    now: Date,
+    count: number,
+    opts: NexradListingOptions = {},
+): Promise<{ volumes: NexradVolume[]; newestChunkId: number | null }> {
+    const [archiveResult, level3Result] = await Promise.allSettled([
+        listArchiveVolumes(site, now, count, opts),
+        listLevel3Volumes(site, now, count, opts),
+    ]);
     if (archiveResult.status === 'rejected' && level3Result.status === 'rejected') throw archiveResult.reason;
     const archive = archiveResult.status === 'fulfilled' ? archiveResult.value : [];
     const level3 = level3Result.status === 'fulfilled' ? level3Result.value : { volumes: [], lowTilt: [] };
     const finishedIds = new Set([...archive, ...level3.volumes].map((v) => v.id));
-    const live = await discoverLiveVolumes(site, finishedIds, opts).catch(() => ({ newestId: null, volumes: [] as NexradVolume[] }));
+    const live = await discoverLiveVolumes(site, finishedIds, opts).catch(() => ({
+        newestId: null,
+        volumes: [] as NexradVolume[],
+    }));
     const merged = mergeVolumes(archive, live.volumes, level3.volumes);
     return {
         volumes: attachRepeats(fillGaps(merged, opts.limits).slice(-count), level3.lowTilt, opts.limits),
@@ -240,7 +311,10 @@ export function nearestVolume(volumes: readonly NexradVolume[], cursor: string |
     let bestGap = Infinity;
     for (const v of real) {
         const gap = Math.abs(timestampToMs(v.id) - target);
-        if (gap < bestGap) { best = v; bestGap = gap; }
+        if (gap < bestGap) {
+            best = v;
+            bestGap = gap;
+        }
     }
     return best;
 }
@@ -257,7 +331,11 @@ interface LivePoll {
  * Once it is complete, look for the next ring id: its first chunk is the start of the next volume.
  */
 export async function pollLiveVolumes(
-    site: string, volumes: readonly NexradVolume[], newestChunkId: number | null, count: number, opts: NexradListingOptions = {},
+    site: string,
+    volumes: readonly NexradVolume[],
+    newestChunkId: number | null,
+    count: number,
+    opts: NexradListingOptions = {},
 ): Promise<LivePoll> {
     const real = volumes.filter((v) => v.source !== 'missing');
     const last = real[real.length - 1];
@@ -268,7 +346,10 @@ export async function pollLiveVolumes(
         const after = known.length ? known[known.length - 1].key : undefined;
         const fresh = await listChunks(site, last.chunkId, opts, after);
         if (!fresh.length) return { volumes: [...volumes], newestChunkId, changed: false };
-        const updated = volumeFromChunks([...known, ...fresh.filter((c) => !known.some((k) => k.sequence === c.sequence))]);
+        const updated = volumeFromChunks([
+            ...known,
+            ...fresh.filter((c) => !known.some((k) => k.sequence === c.sequence)),
+        ]);
         if (!updated) return { volumes: [...volumes], newestChunkId, changed: false };
         const next = volumes.map((v) => (v.id === last.id ? updated : v));
         return { volumes: next, newestChunkId: last.chunkId, changed: true };

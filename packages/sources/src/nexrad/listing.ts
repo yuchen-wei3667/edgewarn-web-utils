@@ -41,13 +41,16 @@ export interface ChunkObject extends ListedObject {
     marker: 'S' | 'I' | 'E';
 }
 
-const ARCHIVE_KEY = /^(\d{4})\/(\d{2})\/(\d{2})\/([A-Z0-9]{4})\/\4(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_V(\d{2}))?(\.gz)?$/;
+const ARCHIVE_KEY =
+    /^(\d{4})\/(\d{2})\/(\d{2})\/([A-Z0-9]{4})\/\4(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})(?:_V(\d{2}))?(\.gz)?$/;
 
 /**
  * `YYYY/MM/DD/SITE/SITEYYYYMMDD_HHMMSS_V06`, and the archive's older forms: `_V03.gz`, `_V06.gz`, and
  * unversioned `SITEYYYYMMDD_HHMMSS.gz` before 2008. The `_MDM` metadata objects and anything else are null.
  */
-export function parseArchiveKey(key: string): { site: string; timestamp: string; archiveVersion: string | null; gzip: boolean } | null {
+export function parseArchiveKey(
+    key: string,
+): { site: string; timestamp: string; archiveVersion: string | null; gzip: boolean } | null {
     const m = ARCHIVE_KEY.exec(key);
     if (!m) return null;
     const [, y, mo, d, site, y2, mo2, d2, hh, mm, ss, version, gz] = m;
@@ -61,7 +64,13 @@ const CHUNK_KEY = /^([A-Z0-9]{4})\/(\d{1,3})\/(\d{8}-\d{6})-(\d{3})-([SIE])$/;
 export function parseChunkKey(key: string): Omit<ChunkObject, 'size' | 'key'> | null {
     const m = CHUNK_KEY.exec(key);
     if (!m) return null;
-    return { site: m[1], id: Number(m[2]), timestamp: m[3], sequence: Number(m[4]), marker: m[5] as 'S' | 'I' | 'E' };
+    return {
+        site: m[1],
+        id: Number(m[2]),
+        timestamp: m[3],
+        sequence: Number(m[4]),
+        marker: m[5] as 'S' | 'I' | 'E',
+    };
 }
 
 export const archiveObjectUrl = (key: string, base = NEXRAD_ARCHIVE_URL) => `${base}/${key}`;
@@ -99,19 +108,37 @@ export function timestampToMs(ts: string): number {
 
 export { msToTimestamp };
 
-async function listAll(base: string, params: Record<string, string>, opts: NexradListingOptions, pages = true) {
+async function listAll(
+    base: string,
+    params: Record<string, string>,
+    opts: NexradListingOptions,
+    pages = true,
+) {
     const objects: ListedObject[] = [];
     const prefixes: string[] = [];
-    await listS3Pages(base, params, { fetcher: opts.fetcher, signal: opts.signal, label: 'NEXRAD', allPages: pages }, (page) => {
-        objects.push(...page.objects);
-        prefixes.push(...page.prefixes);
-    });
+    await listS3Pages(
+        base,
+        params,
+        { fetcher: opts.fetcher, signal: opts.signal, label: 'NEXRAD', allPages: pages },
+        (page) => {
+            objects.push(...page.objects);
+            prefixes.push(...page.prefixes);
+        },
+    );
     return { objects, prefixes };
 }
 
 /** Volumes of one site on one UTC day, oldest first. */
-export async function listArchiveDay(site: string, day: Date, opts: NexradListingOptions = {}): Promise<ArchiveObject[]> {
-    const { objects } = await listAll(opts.archiveUrl ?? NEXRAD_ARCHIVE_URL, { prefix: `${archiveDayPrefix(day)}${site}/` }, opts);
+export async function listArchiveDay(
+    site: string,
+    day: Date,
+    opts: NexradListingOptions = {},
+): Promise<ArchiveObject[]> {
+    const { objects } = await listAll(
+        opts.archiveUrl ?? NEXRAD_ARCHIVE_URL,
+        { prefix: `${archiveDayPrefix(day)}${site}/` },
+        opts,
+    );
     const out: ArchiveObject[] = [];
     for (const o of objects) {
         const parsed = parseArchiveKey(o.key);
@@ -138,14 +165,19 @@ export async function listLevel3Day(
     const out: Level3Object[] = [];
     for (const o of objects) {
         const parsed = parseLevel3Key(o.key);
-        if (parsed && parsed.product === indexProduct && parsed.site === level3SiteId(site)) out.push({ ...o, site, timestamp: parsed.timestamp });
+        if (parsed && parsed.product === indexProduct && parsed.site === level3SiteId(site))
+            out.push({ ...o, site, timestamp: parsed.timestamp });
     }
     return out.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 }
 
 /** Volume ids present in the chunk bucket for a site (one delimiter listing). */
 export async function listRingIds(site: string, opts: NexradListingOptions = {}): Promise<number[]> {
-    const { prefixes } = await listAll(opts.chunksUrl ?? NEXRAD_CHUNKS_URL, { prefix: `${site}/`, delimiter: '/' }, opts);
+    const { prefixes } = await listAll(
+        opts.chunksUrl ?? NEXRAD_CHUNKS_URL,
+        { prefix: `${site}/`, delimiter: '/' },
+        opts,
+    );
     const ids: number[] = [];
     for (const p of prefixes) {
         const m = new RegExp(`^${site}/(\\d{1,3})/$`).exec(p);
@@ -155,14 +187,17 @@ export async function listRingIds(site: string, opts: NexradListingOptions = {})
 }
 
 export const nextRingId = (id: number, ringSize: number = NEXRAD_LIMITS.ringSize) => (id % ringSize) + 1;
-export const previousRingId = (id: number, ringSize: number = NEXRAD_LIMITS.ringSize) => ((id + ringSize - 2) % ringSize) + 1;
+export const previousRingId = (id: number, ringSize: number = NEXRAD_LIMITS.ringSize) =>
+    ((id + ringSize - 2) % ringSize) + 1;
 
 /**
  * The newest id is the end of the cyclic run: the id whose successor is absent. A full ring (no such id) or a
  * ring with several runs is settled by comparing volume start times via `probeTimestamp`.
  */
 export async function findNewestRingId(
-    ids: readonly number[], probeTimestamp: (id: number) => Promise<string | null>, ringSize: number = NEXRAD_LIMITS.ringSize,
+    ids: readonly number[],
+    probeTimestamp: (id: number) => Promise<string | null>,
+    ringSize: number = NEXRAD_LIMITS.ringSize,
 ): Promise<number | null> {
     if (!ids.length) return null;
     const present = new Set(ids);
@@ -197,7 +232,12 @@ export async function findNewestRingId(
 }
 
 /** Chunks of one volume id in order. `startAfter` lists only keys after it (live polling). */
-export async function listChunks(site: string, id: number, opts: NexradListingOptions = {}, startAfter?: string): Promise<ChunkObject[]> {
+export async function listChunks(
+    site: string,
+    id: number,
+    opts: NexradListingOptions = {},
+    startAfter?: string,
+): Promise<ChunkObject[]> {
     const params: Record<string, string> = { prefix: `${site}/${id}/` };
     if (startAfter) params['start-after'] = startAfter;
     const { objects } = await listAll(opts.chunksUrl ?? NEXRAD_CHUNKS_URL, params, opts);
@@ -210,8 +250,17 @@ export async function listChunks(site: string, id: number, opts: NexradListingOp
 }
 
 /** Start time of a ring id: the first chunk's key, read with a one-key listing. */
-export async function probeRingTimestamp(site: string, id: number, opts: NexradListingOptions = {}): Promise<string | null> {
-    const { objects } = await listAll(opts.chunksUrl ?? NEXRAD_CHUNKS_URL, { prefix: `${site}/${id}/`, 'max-keys': '1' }, opts, false);
+export async function probeRingTimestamp(
+    site: string,
+    id: number,
+    opts: NexradListingOptions = {},
+): Promise<string | null> {
+    const { objects } = await listAll(
+        opts.chunksUrl ?? NEXRAD_CHUNKS_URL,
+        { prefix: `${site}/${id}/`, 'max-keys': '1' },
+        opts,
+        false,
+    );
     const parsed = objects[0] ? parseChunkKey(objects[0].key) : null;
     return parsed?.timestamp ?? null;
 }

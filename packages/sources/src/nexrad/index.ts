@@ -1,9 +1,4 @@
-export {
-    NEXRAD_ARCHIVE_URL,
-    NEXRAD_CHUNKS_URL,
-    NEXRAD_LEVEL3_URL,
-    NEXRAD_LIMITS,
-} from './config.ts';
+export { NEXRAD_ARCHIVE_URL, NEXRAD_CHUNKS_URL, NEXRAD_LEVEL3_URL, NEXRAD_LIMITS } from './config.ts';
 export type { NexradLimits } from './config.ts';
 export {
     parseArchiveKey,

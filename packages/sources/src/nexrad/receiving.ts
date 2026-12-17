@@ -41,12 +41,18 @@ export function receivingState(
     if (newest.source === 'chunks' && !newest.complete) {
         const mine = receiving && receiving.volumeId === newest.id ? receiving : null;
         return mine
-            ? { kind: 'receiving', text: `Receiving ${formatAngle(mine.angle)}`, fraction: mine.fraction, angle: mine.angle }
+            ? {
+                  kind: 'receiving',
+                  text: `Receiving ${formatAngle(mine.angle)}`,
+                  fraction: mine.fraction,
+                  angle: mine.angle,
+              }
             : { kind: 'receiving', text: 'Receiving', ...none };
     }
     const age = now - timestampToMs(newest.id);
     if (age > offlineMs) return { kind: 'offline', text: 'Station offline', ...none };
     const cadence = cadenceMs(real);
-    if (cadence && age > cadence * overdueFactor) return { kind: 'overdue', text: 'Waiting for next scan', ...none };
+    if (cadence && age > cadence * overdueFactor)
+        return { kind: 'overdue', text: 'Waiting for next scan', ...none };
     return { kind: 'idle', text: 'Up to date', ...none };
 }

@@ -68,9 +68,11 @@ export class GzCache {
                 },
             }),
         );
-        const stored = await this.store!
-            .put(url, new Response(counted, { headers: { 'content-type': 'application/gzip' } }), () => size)
-            .catch(() => false);
+        const stored = await this.store!.put(
+            url,
+            new Response(counted, { headers: { 'content-type': 'application/gzip' } }),
+            () => size,
+        ).catch(() => false);
         if (stored) this.stats.puts++;
         else this.stats.putFailures++;
     }

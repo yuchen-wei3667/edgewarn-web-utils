@@ -66,7 +66,11 @@ export function shortLabelFor(id: string, label: string, family?: MrmsFamily): s
     const exact = EXACT[id];
     if (exact) return exact;
     for (const [pattern, replacement] of PREFIXES) {
-        if (pattern.test(label)) return label.replace(pattern, replacement).replace(/\s*\(Pass (\d)\)/, ' P$1').trim();
+        if (pattern.test(label))
+            return label
+                .replace(pattern, replacement)
+                .replace(/\s*\(Pass (\d)\)/, ' P$1')
+                .trim();
     }
     const comma = label.indexOf(', ');
     if (comma > 0) return label.slice(comma + 2);

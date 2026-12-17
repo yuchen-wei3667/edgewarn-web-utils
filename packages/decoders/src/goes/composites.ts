@@ -16,7 +16,7 @@ export const GOES_RGB_PRODUCTS = [
     'GOES_RGB_SimpleWaterVapor',
 ] as const;
 
-export type GoesRgbProductId = typeof GOES_RGB_PRODUCTS[number];
+export type GoesRgbProductId = (typeof GOES_RGB_PRODUCTS)[number];
 
 export interface GoesComposite {
     id: GoesRgbProductId;
@@ -44,8 +44,14 @@ export const GOES_COMPOSITES: readonly GoesComposite[] = [
         id: 'GOES_RGB_TrueColor',
         label: 'True Color',
         shortLabel: 'True color',
-        description: 'Natural color from bands 1, 2 and 3 by day (CIMSS synthetic green), band 13 clouds by night',
-        bands: ['GOES_ABI_C01_Reflectance', 'GOES_ABI_C02_Reflectance', 'GOES_ABI_C03_Reflectance', 'GOES_ABI_C13_BrightnessTemp'],
+        description:
+            'Natural color from bands 1, 2 and 3 by day (CIMSS synthetic green), band 13 clouds by night',
+        bands: [
+            'GOES_ABI_C01_Reflectance',
+            'GOES_ABI_C02_Reflectance',
+            'GOES_ABI_C03_Reflectance',
+            'GOES_ABI_C13_BrightnessTemp',
+        ],
         solar: true,
         glsl: `
             float r = clamp(b1, 0.0, 1.0), b = clamp(b0, 0.0, 1.0), nir = clamp(b2, 0.0, 1.0);
@@ -62,8 +68,14 @@ export const GOES_COMPOSITES: readonly GoesComposite[] = [
         id: 'GOES_RGB_Airmass',
         label: 'Airmass RGB',
         shortLabel: 'Airmass',
-        description: 'Jet streaks, dry intrusions and air mass temperature and moisture from bands 8, 10, 12 and 13',
-        bands: ['GOES_ABI_C08_BrightnessTemp', 'GOES_ABI_C10_BrightnessTemp', 'GOES_ABI_C12_BrightnessTemp', 'GOES_ABI_C13_BrightnessTemp'],
+        description:
+            'Jet streaks, dry intrusions and air mass temperature and moisture from bands 8, 10, 12 and 13',
+        bands: [
+            'GOES_ABI_C08_BrightnessTemp',
+            'GOES_ABI_C10_BrightnessTemp',
+            'GOES_ABI_C12_BrightnessTemp',
+            'GOES_ABI_C13_BrightnessTemp',
+        ],
         glsl: `
             return vec3(s(b0 - b1, -26.2, 0.6), s(b2 - b3, -43.2, 6.7), s(b0, 243.9, 208.5));`,
     },
@@ -106,14 +118,16 @@ export const GOES_COMPOSITES: readonly GoesComposite[] = [
         id: 'GOES_RGB_SimpleWaterVapor',
         label: 'Simple WV',
         shortLabel: 'Simple WV',
-        description: 'Upper and lower-level water vapor with cloud tops from bands 13, 8 and 10 (CIRA recipe)',
+        description:
+            'Upper and lower-level water vapor with cloud tops from bands 13, 8 and 10 (CIRA recipe)',
         bands: ['GOES_ABI_C13_BrightnessTemp', 'GOES_ABI_C08_BrightnessTemp', 'GOES_ABI_C10_BrightnessTemp'],
         glsl: `
             return vec3(s(b0, 278.96, 202.29), s(b1, 242.67, 214.66), s(b2, 261.03, 245.12));`,
     },
 ];
 
-export const isGoesCompositeId = (id: string): id is GoesRgbProductId => (GOES_RGB_PRODUCTS as readonly string[]).includes(id);
+export const isGoesCompositeId = (id: string): id is GoesRgbProductId =>
+    (GOES_RGB_PRODUCTS as readonly string[]).includes(id);
 
 export function getGoesComposite(id: string): GoesComposite | undefined {
     return GOES_COMPOSITES.find((c) => c.id === id);
@@ -129,7 +143,8 @@ const COMPOSITE_BASE_KM = 2;
 export const COMPOSITE_TOP_LEVEL = Math.round(Math.log2(32 / COMPOSITE_BASE_KM));
 
 /** Levels a band's pyramid sits below the composite's: composite level L reads band level L + this. */
-export const bandLevelOffset = (band: GoesBand): number => Math.round(Math.log2(COMPOSITE_BASE_KM / band.nativeKm));
+export const bandLevelOffset = (band: GoesBand): number =>
+    Math.round(Math.log2(COMPOSITE_BASE_KM / band.nativeKm));
 
 /**
  * Sub-solar point in radians (NOAA's low-precision solar position, within about 0.01 degrees),

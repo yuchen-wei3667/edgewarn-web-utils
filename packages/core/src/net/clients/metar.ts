@@ -43,7 +43,13 @@ export function conusStationIds(csv: string): string[] {
         if (!m) continue;
         const lat = Number(m[2]);
         const lon = Number(m[3]);
-        if (lat >= CONUS_BOUNDS.south && lat <= CONUS_BOUNDS.north && lon >= CONUS_BOUNDS.west && lon <= CONUS_BOUNDS.east) ids.add(m[1]);
+        if (
+            lat >= CONUS_BOUNDS.south &&
+            lat <= CONUS_BOUNDS.north &&
+            lon >= CONUS_BOUNDS.west &&
+            lon <= CONUS_BOUNDS.east
+        )
+            ids.add(m[1]);
     }
     return [...ids];
 }
@@ -56,7 +62,13 @@ function numberText(value: number | null | undefined): string {
 export function latestMetarEntries(rows: AwcMetarRow[], untilMs: number): MetarEntry[] {
     const newest = new Map<string, AwcMetarRow>();
     for (const row of rows) {
-        if (!row.icaoId || typeof row.obsTime !== 'number' || typeof row.lat !== 'number' || typeof row.lon !== 'number') continue;
+        if (
+            !row.icaoId ||
+            typeof row.obsTime !== 'number' ||
+            typeof row.lat !== 'number' ||
+            typeof row.lon !== 'number'
+        )
+            continue;
         const at = row.obsTime * 1000;
         if (at > untilMs) continue;
         const seen = newest.get(row.icaoId);

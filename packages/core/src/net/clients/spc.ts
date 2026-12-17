@@ -35,10 +35,10 @@ export const AVAILABLE_OUTLOOK_TYPES: Record<SPCDay, SPCOutlookType[]> = {
 
 // Map outlook types to URL suffixes
 const OUTLOOK_TYPE_URL_MAP: Record<SPCOutlookType, string> = {
-    'categorical': 'cat',
-    'tornado': 'torn',
-    'hail': 'hail',
-    'wind': 'wind'
+    categorical: 'cat',
+    tornado: 'torn',
+    hail: 'hail',
+    wind: 'wind',
 };
 
 /**
@@ -78,8 +78,8 @@ export async function fetchSPCOutlook(
     try {
         const response = await request(config, url, {
             headers: {
-                'Accept': 'application/json'
-            }
+                Accept: 'application/json',
+            },
         });
 
         if (!response.ok) {
@@ -89,8 +89,8 @@ export async function fetchSPCOutlook(
         const text = await response.text();
         if (!text || text.trim().length === 0) {
             return {
-                type: "FeatureCollection",
-                features: []
+                type: 'FeatureCollection',
+                features: [],
             };
         }
 
@@ -144,18 +144,18 @@ function parseBooleanValue(value: string): boolean | null {
 }
 
 function parseWatchText(watchNumber: number, productText: string, baseUrl?: string): SPCWatchDetails {
-    const lines = productText.split(/\r?\n/).map(line => line.trimEnd());
+    const lines = productText.split(/\r?\n/).map((line) => line.trimEnd());
     const cleanedLines = lines.map(normalizeLine);
-    const probabilityIndex = cleanedLines.findIndex(line => line === 'PROBABILITY TABLE:');
-    const attributeIndex = cleanedLines.findIndex(line => line === 'ATTRIBUTE TABLE:');
+    const probabilityIndex = cleanedLines.findIndex((line) => line === 'PROBABILITY TABLE:');
+    const attributeIndex = cleanedLines.findIndex((line) => line === 'ATTRIBUTE TABLE:');
 
     const metadataLines = cleanedLines
         .slice(0, probabilityIndex > -1 ? probabilityIndex : cleanedLines.length)
-        .filter(line => line.length > 0 && !/^(WS|WT)\s+\d{1,4}$/i.test(line));
+        .filter((line) => line.length > 0 && !/^(WS|WT)\s+\d{1,4}$/i.test(line));
 
     const details: SPCWatchDetails = {
         watchNumber,
-        type: metadataLines.map(parseWatchType).find(type => type !== 'Unknown') ?? 'Unknown',
+        type: metadataLines.map(parseWatchType).find((type) => type !== 'Unknown') ?? 'Unknown',
         metadataLines,
         probabilities: {
             twoOrMoreTornadoes: null,
@@ -245,7 +245,6 @@ interface CachedReports {
     timestamp: number;
     data: SPCStormReportsGeoJSON;
 }
-
 
 function getReportTypeLabel(reportType: SPCStormReportType): string {
     switch (reportType) {
@@ -410,7 +409,6 @@ function sortReports(features: SPCStormReportFeature[]): SPCStormReportFeature[]
     });
 }
 
-
 /**
  * SPC public products: convective outlooks, watch probability text and today's storm reports. The watch-detail and
  * storm-report caches belong to the instance.
@@ -485,27 +483,31 @@ export class SPCClient {
             this.watchInFlight.delete(watchNumber);
         });
 
-
         this.watchInFlight.set(watchNumber, pending);
         return pending;
     }
 
     async fetchStormReports(forceRefresh = false): Promise<SPCStormReportsGeoJSON> {
         const cachedReports = this.reportsCache.get('latest');
-        if (!forceRefresh && cachedReports && (this.now() - cachedReports.timestamp) < CACHE_TTL_MS) {
+        if (!forceRefresh && cachedReports && this.now() - cachedReports.timestamp < CACHE_TTL_MS) {
             return cachedReports.data;
         }
 
         const settled = await Promise.allSettled(
             (Object.keys(SPC_STORM_REPORT_URLS) as SPCStormReportType[]).map(async (reportType) => {
-                const url = SPC_STORM_REPORT_URLS[reportType].replace(SPC_BASE_URL, normalizeUpstreamBaseUrl(this.config.baseUrl, SPC_BASE_URL));
+                const url = SPC_STORM_REPORT_URLS[reportType].replace(
+                    SPC_BASE_URL,
+                    normalizeUpstreamBaseUrl(this.config.baseUrl, SPC_BASE_URL),
+                );
                 const response = await request(this.config, url, {
                     headers: { Accept: 'text/csv, text/plain;q=0.9, */*;q=0.8' },
                     cache: 'no-store',
                 });
 
                 if (!response.ok) {
-                    throw new Error(`SPC ${reportType} reports request failed: ${response.status} ${response.statusText}`);
+                    throw new Error(
+                        `SPC ${reportType} reports request failed: ${response.status} ${response.statusText}`,
+                    );
                 }
 
                 return parseStormReportCsv(await response.text(), reportType);
