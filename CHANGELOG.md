@@ -8,6 +8,12 @@ releases are published from git tags (see the release section in
 
 ## Unreleased
 
+## 2026.12.17-alpha.0
+
+- `/models` keeps `.idx` inventories in the message cache, so a reload reads them without the network. The in-memory inventory cache is also bounded by size (`textBytes`, default 16 MB).
+- `/models` looks up all cached ranges of a read at once, and reads GRIB2 ranges with `cache: 'no-store'` so parallel reads of one object no longer queue behind the browser HTTP cache.
+- `/grib2` writes level 0 through native `Float16Array` where the platform has it; the decoded bits are unchanged.
+
 ## 2026.12.7-alpha.1
 
 - Add `/models` field `PTYPE_PRATE`: precipitation rate packed with the model's type flags the way PTYPE radar packs reflectivity (value = type × 85 + rate). Snow, sleet and freezing rain draw as frozen, rain as rain; precipitation with no diagnosed type is not drawn. Offered on HRRR, HRRR-AK, HRRR sub-hourly, RAP, GFS, RRFS, RRFS-NA and RRFS sub-hourly (NAM publishes no PRATE). Its colormap entry `Precip_Type_Rate` must exist in the consumer's colormap bundle.
