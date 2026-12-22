@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import v8 from 'node:v8';
+import vm from 'node:vm';
 import zlib from 'node:zlib';
 import * as grib2 from '../dist/grib2/mrms/index.js';
 import { decodeGrib2 } from '../dist/grib2/mrms/index.js';
@@ -200,8 +202,18 @@ test('rejects when the PNG and grid sizes disagree', async () => {
     await assert.rejects(decodeGrib2(chunkedStream(buf).stream, collector().sink), /≠ grid/);
 });
 
-test('streams a 7000×3500 field without allocating a grid-sized buffer', async () => {
-    const ni = 7000, nj = 3500;
+v8.setFlagsFromString('--expose-gc');
+const collectGarbage = vm.runInNewContext('gc');
+
+/** Bytes of ArrayBuffers still referenced; without collecting first, the reading depends on when V8 last did. */
+function liveArrayBuffers() {
+    collectGarbage();
+    collectGarbage();
+    return process.memoryUsage().arrayBuffers;
+}
+
+/** Built in its own function so that its temporary buffers are free before memory is measured. */
+async function largePngGrib(ni, nj) {
     // Gradient plus low-bit noise compresses roughly like real radar (~5-10:1) instead of 1000:1.
     const rowBytes = ni * 2;
     const deflate = zlib.createDeflate();
@@ -222,24 +234,36 @@ test('streams a 7000×3500 field without allocating a grid-sized buffer', async 
     const crcless = (type, data) => { const n = Buffer.alloc(4); n.writeUInt32BE(data.length); return Buffer.concat([n, Buffer.from(type), data, Buffer.alloc(4)]); };
     const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(ni, 0); ihdr.writeUInt32BE(nj, 4); ihdr[8] = 16; ihdr[9] = 0;
     const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), crcless('IHDR', ihdr), crcless('IDAT', idat), crcless('IEND', Buffer.alloc(0))]);
-    const buf = zlib.gzipSync(wrapGrib([...buildSections({ ni, nj, template: 41, nbits: 16 }), section(7, png)]));
+    return zlib.gzipSync(wrapGrib([...buildSections({ ni, nj, template: 41, nbits: 16 }), section(7, png)]));
+}
 
-    global.gc?.();
-    const base = process.memoryUsage().arrayBuffers;
-    let peak = 0, rows = 0, sum = 0;
-    const { stream } = chunkedStream(buf, 16384);
-    await decodeGrib2(stream, {
-        begin() {},
-        row(y, src) {
-            rows++;
-            sum += src[(y * 7) % ni];
-            if (y % 50 === 0) peak = Math.max(peak, process.memoryUsage().arrayBuffers - base);
-        },
-    });
-    assert.equal(rows, nj);
-    assert.ok(sum > 0);
-    // A full grid is 49 MB. Streaming should stay at stream-chunk scale.
-    assert.ok(peak < 16 * 1024 * 1024, `arrayBuffers grew by ${(peak / 1048576).toFixed(1)} MB`);
+test('streams a 7000×3500 field without allocating a grid-sized buffer', async () => {
+    const ni = 7000, nj = 3500;
+    const buf = await largePngGrib(ni, nj);
+    const peakGrowth = async (grid) => {
+        // Let finished streams from the fixture or the previous decode release their buffers.
+        await new Promise((r) => setImmediate(r));
+        const base = liveArrayBuffers();
+        let peak = -Infinity, rows = 0, sum = 0, held;
+        await decodeGrib2(chunkedStream(buf, 16384).stream, {
+            begin() { if (grid) held = new Uint16Array(ni * nj); },
+            row(y, src) {
+                held?.set(src.subarray(0, ni), y * ni);
+                rows++;
+                sum += src[(y * 7) % ni];
+                if (y % 50 === 0) peak = Math.max(peak, liveArrayBuffers() - base);
+            },
+        });
+        assert.equal(rows, nj);
+        assert.ok(sum > 0);
+        return peak / 2 ** 20;
+    };
+    // A full grid is 47 MiB, so allow half. Node 22 streams hold about 15 MiB in flight, Node 24 under 1.
+    const streamed = await peakGrowth(false);
+    assert.ok(streamed < 24, `arrayBuffers grew by ${streamed.toFixed(1)} MiB`);
+    // Control: the measurement must see a grid when one is held.
+    const withGrid = await peakGrowth(true);
+    assert.ok(withGrid > 40, `a held grid shows as only ${withGrid.toFixed(1)} MiB`);
 });
 
 test('rows equal the packed values the fixture was built from, for every fixture shape', async () => {
