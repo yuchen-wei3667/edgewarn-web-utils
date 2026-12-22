@@ -28,6 +28,8 @@
         "packages/sources/README.md",
         "packages/models/dist",
         "packages/models/README.md",
+        "packages/dealias/dist",
+        "packages/dealias/README.md",
         "packages/forecast/dist",
         "packages/forecast/README.md"
     ],
@@ -96,6 +98,10 @@
         "./models": {
             "types": "./packages/models/dist/index.d.ts",
             "default": "./packages/models/dist/index.js"
+        },
+        "./dealias": {
+            "types": "./packages/dealias/dist/index.d.ts",
+            "default": "./packages/dealias/dist/index.js"
         },
         "./forecast": {
             "types": "./packages/forecast/dist/index.d.ts",

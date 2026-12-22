@@ -8,6 +8,9 @@ releases are published from git tags (see the release section in
 
 ## Unreleased
 
+- Add `/dealias`: `dealiasCut` dealiases a NEXRAD Level II velocity cut and `dealiasSweep` a plain velocity sweep, region based, one sweep at a time.
+- `/nexrad` `Radial` gains `nyquistMps` from the radial constants block, and `CutField` gains the per-row `nyquistMps`.
+
 ## 2026.12.17-alpha.0
 
 - `/models` keeps `.idx` inventories in the message cache, so a reload reads them without the network. The in-memory inventory cache is also bounded by size (`textBytes`, default 16 MB).

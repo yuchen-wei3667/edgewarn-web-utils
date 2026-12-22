@@ -22,6 +22,8 @@ export interface Radial {
     elevationNumber: number;
     elevation: number;
     status: number;
+    /** Nyquist velocity in m/s from the radial constants (RAD) block; absent when the radial has none. */
+    nyquistMps?: number;
     moments: Moment[];
 }
 export function sample(moment: Moment, gate: number): number {
@@ -158,6 +160,11 @@ export class MessageDecoder {
                 const p = d.getUint32(32 + i * 4);
                 if (!p) continue;
                 if (p < 32 + count * 4 || p + 4 > a.length) throw new Error('Invalid data block pointer');
+                if (a[p] === 82 && p + 18 <= a.length && ascii(a, p + 1, 3) === 'RAD') {
+                    // Hundredths of m/s at byte 16 (ICD 2620002, table XVII-H).
+                    const nyquist = d.getInt16(p + 16) / 100;
+                    if (nyquist > 0) radial.nyquistMps = nyquist;
+                }
                 if (a[p] !== 68) continue; // R: volume/elevation/radial constants, not gate moments.
                 if (p + 28 > a.length) throw new Error('Truncated moment header');
                 const gates = d.getUint16(p + 8),

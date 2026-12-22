@@ -1144,6 +1144,10 @@
     "verticalOf",
     "zscoreSpec"
   ],
+  "./dealias": [
+    "dealiasCut",
+    "dealiasSweep"
+  ],
   "./forecast": [
     "EARTH_R_KM",
     "F16_MISSING",
