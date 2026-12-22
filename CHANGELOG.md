@@ -8,6 +8,8 @@ releases are published from git tags (see the release section in
 
 ## Unreleased
 
+## 2026.12.22-alpha.0
+
 - Add `/dealias`: `dealiasCut` dealiases a NEXRAD Level II velocity cut and `dealiasSweep` a plain velocity sweep, region based, one sweep at a time.
 - `/nexrad` `Radial` gains `nyquistMps` from the radial constants block, and `CutField` gains the per-row `nyquistMps`.
 
