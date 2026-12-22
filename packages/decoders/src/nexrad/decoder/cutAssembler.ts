@@ -21,6 +21,8 @@ export interface CutField {
     /** rows * gates codes: Uint8Array for 8-bit moments, Uint16Array (host order) for 16-bit. */
     data: Uint8Array | Uint16Array;
     azimuths: Float32Array;
+    /** Nyquist velocity per row in m/s (NaN for a radial without one); absent when no radial carried it. */
+    nyquistMps?: Float32Array;
     /** Nearest row for each 0.1 degree of azimuth, or AZIMUTH_MISSING. */
     azimuthLut: Uint16Array;
     /** Mean elevation angle of the received radials. */
@@ -81,6 +83,8 @@ export class CutAssembler {
     private gateSpacingMeters = 0;
     private bytes: Uint8Array = new Uint8Array(0);
     private azimuths = new Float32Array(0);
+    private nyquist = new Float32Array(0);
+    private hasNyquist = false;
     private elevationSum = 0;
     private scanTimeMs = 0;
     private firstAzimuth = 0;
@@ -143,6 +147,8 @@ export class CutAssembler {
         const source = moment.raw.subarray(0, Math.min(moment.raw.length, rowBytes));
         this.bytes.set(source, this.rows * rowBytes);
         this.azimuths[this.rows] = radial.azimuth;
+        this.nyquist[this.rows] = radial.nyquistMps ?? NaN;
+        this.hasNyquist ||= radial.nyquistMps !== undefined;
         this.elevationSum += radial.elevation;
         this.rows++;
     }
@@ -155,6 +161,9 @@ export class CutAssembler {
         const azimuths = new Float32Array(capacity);
         azimuths.set(this.azimuths);
         this.azimuths = azimuths;
+        const nyquist = new Float32Array(capacity);
+        nyquist.set(this.nyquist);
+        this.nyquist = nyquist;
     }
 
     /** Snapshot of what has been received. Copies, so the assembler can keep filling. */
@@ -181,6 +190,7 @@ export class CutAssembler {
             gateSpacingMeters: this.gateSpacingMeters,
             data,
             azimuths,
+            ...(this.hasNyquist && { nyquistMps: this.nyquist.slice(0, rows) }),
             azimuthLut: buildAzimuthLut(azimuths, rows),
             elevation: rows ? this.elevationSum / rows : 0,
             scanTimeMs: this.scanTimeMs,

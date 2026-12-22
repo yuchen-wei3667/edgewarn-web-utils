@@ -70,6 +70,8 @@ assert.equal(met.parseRaobColumn({},0),null);
 assert.equal(nexradFeed.parseChunkKey('KTLX/186/20261013-001157-003-I').sequence,3);
 assert.equal(nexrad.NEXRAD_SITE_BY_ID.get('KTLX').name,'Norman');
 assert.equal(nexrad.formatAngle(0.48),'0.5°');
+const dealias = await import('@edgewarn/web-utils/dealias');
+assert.equal(dealias.dealiasSweep({rows:2,gates:2,velocity:new Float32Array(4),nyquist:Float32Array.of(25,25),wrap:false}).velocity.length,4);
 const forecast = await import('@edgewarn/web-utils/forecast');
 assert.equal(forecast.validatePolicy().rainHeavyMmH,7.62109375);
 assert.equal(forecast.f16round(273.15),273.25);
